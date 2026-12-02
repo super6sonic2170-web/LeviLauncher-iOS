@@ -1,2 +1,2 @@
-# Flarial-iOS-Launcher
-Flarial-iOS-Launcher Trying to port Flarial to iOS using Claude 
+# LeviLauncher-iOS
+ LeviLauncher-iOS Trying to port Levi launcher to iOS using Claude 
