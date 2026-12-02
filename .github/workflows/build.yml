@@ -1,0 +1,28 @@
+name: Build LeviLauncher
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Setup Swift
+      uses: swift-actions/setup-swift@v2
+    - name: Compile Dylib
+      run: |
+        mkdir -p build/Payload/LeviLauncher.app/Frameworks
+        clang++ -arch arm64 -std=c++17 -dynamiclib -o build/Payload/LeviLauncher.app/Frameworks/LeviModMenu.dylib Dylib/Main.mm Dylib/UI/LeviModMenu.mm -framework UIKit -framework Foundation
+    - name: Compile Launcher
+      run: |
+        swiftc -target arm64-apple-ios15.0 -o build/Payload/LeviLauncher.app/LeviLauncher Launcher/ContentView.swift Launcher/LiveContainerRunner.swift
+        cp Launcher/Info.plist build/Payload/LeviLauncher.app/Info.plist
+    - name: Sign App
+      run: |
+        codesign --force --sign - build/Payload/LeviLauncher.app
+    - name: Package IPA
+      run: |
+        cd build && zip -r LeviLauncher-unsigned.ipa Payload
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: LeviLauncher-iOS-IPA
+        path: build/LeviLauncher-unsigned.ipa
