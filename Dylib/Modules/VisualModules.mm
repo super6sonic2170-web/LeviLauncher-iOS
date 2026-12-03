@@ -8,8 +8,15 @@ namespace LeviLauncher {
 // ============================================================
 // MotionBlur Module
 // ============================================================
-class MotionBlurModule : public ModuleInterface {
+class MotionBlurModule {
 public:
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string author;
+    std::string description;
+    bool enabled;
+    int loadOrder;
     float blurIntensity = 0.5f;
 
     MotionBlurModule() {
@@ -22,15 +29,15 @@ public:
         loadOrder = 0;
     }
 
-    void enable() override {
+    void enable() {
         NSLog(@"[LeviLauncher] MotionBlur enabled (intensity: %f)", blurIntensity);
     }
 
-    void disable() override {
+    void disable() {
         NSLog(@"[LeviLauncher] MotionBlur disabled");
     }
 
-    void update(float delta) override {
+    void update(float delta) {
         if (!enabled) return;
         (void)delta;
     }
@@ -39,8 +46,15 @@ public:
 // ============================================================
 // ZoomModule
 // ============================================================
-class ZoomModule : public ModuleInterface {
+class ZoomModule {
 public:
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string author;
+    std::string description;
+    bool enabled;
+    int loadOrder;
     float zoomFactor = 2.0f;
     bool isZooming = false;
 
@@ -54,17 +68,17 @@ public:
         loadOrder = 1;
     }
 
-    void enable() override {
+    void enable() {
         isZooming = true;
         NSLog(@"[LeviLauncher] Zoom enabled (factor: %f)", zoomFactor);
     }
 
-    void disable() override {
+    void disable() {
         isZooming = false;
         NSLog(@"[LeviLauncher] Zoom disabled");
     }
 
-    void update(float delta) override {
+    void update(float delta) {
         if (!enabled || !isZooming) return;
         (void)delta;
     }
@@ -73,8 +87,15 @@ public:
 // ============================================================
 // CustomCrosshair Module
 // ============================================================
-class CustomCrosshairModule : public ModuleInterface {
+class CustomCrosshairModule {
 public:
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string author;
+    std::string description;
+    bool enabled;
+    int loadOrder;
     enum CrosshairStyle { Dot = 0, Cross = 1, Circle = 2, TShape = 3 };
     CrosshairStyle style = Cross;
     float size = 16.0f;
@@ -92,15 +113,15 @@ public:
         loadOrder = 2;
     }
 
-    void enable() override {
+    void enable() {
         NSLog(@"[LeviLauncher] CustomCrosshair enabled (style: %d)", (int)style);
     }
 
-    void disable() override {
+    void disable() {
         NSLog(@"[LeviLauncher] CustomCrosshair disabled");
     }
 
-    void update(float delta) override {
+    void update(float delta) {
         if (!enabled) return;
         (void)delta;
     }
@@ -109,8 +130,15 @@ public:
 // ============================================================
 // HitColor / DamageTint Module
 // ============================================================
-class HitColorModule : public ModuleInterface {
+class HitColorModule {
 public:
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string author;
+    std::string description;
+    bool enabled;
+    int loadOrder;
     float r = 1.0f, g = 0.0f, b = 0.0f, a = 0.8f;
     float fadeSpeed = 3.0f;
 
@@ -124,15 +152,15 @@ public:
         loadOrder = 3;
     }
 
-    void enable() override {
+    void enable() {
         NSLog(@"[LeviLauncher] HitColor enabled (color: %.2f, %.2f, %.2f)", r, g, b);
     }
 
-    void disable() override {
+    void disable() {
         NSLog(@"[LeviLauncher] HitColor disabled");
     }
 
-    void update(float delta) override {
+    void update(float delta) {
         if (!enabled) return;
         (void)delta;
     }
@@ -141,8 +169,16 @@ public:
 // ============================================================
 // NoHurtCam Module
 // ============================================================
-class NoHurtCamModule : public ModuleInterface {
+class NoHurtCamModule {
 public:
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string author;
+    std::string description;
+    bool enabled;
+    int loadOrder;
+
     NoHurtCamModule() {
         id = "no_hurt_cam";
         name = "No Hurt Cam";
@@ -153,15 +189,15 @@ public:
         loadOrder = 4;
     }
 
-    void enable() override {
+    void enable() {
         NSLog(@"[LeviLauncher] NoHurtCam enabled");
     }
 
-    void disable() override {
+    void disable() {
         NSLog(@"[LeviLauncher] NoHurtCam disabled");
     }
 
-    void update(float delta) override {
+    void update(float delta) {
         if (!enabled) return;
         (void)delta;
     }
@@ -170,8 +206,15 @@ public:
 // ============================================================
 // Freelook (360° Camera) Module
 // ============================================================
-class FreelookModule : public ModuleInterface {
+class FreelookModule {
 public:
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string author;
+    std::string description;
+    bool enabled;
+    int loadOrder;
     bool isFreelooking = false;
 
     FreelookModule() {
@@ -184,17 +227,17 @@ public:
         loadOrder = 5;
     }
 
-    void enable() override {
+    void enable() {
         isFreelooking = true;
         NSLog(@"[LeviLauncher] Freelook enabled");
     }
 
-    void disable() override {
+    void disable() {
         isFreelooking = false;
         NSLog(@"[LeviLauncher] Freelook disabled");
     }
 
-    void update(float delta) override {
+    void update(float delta) {
         if (!enabled || !isFreelooking) return;
         (void)delta;
     }

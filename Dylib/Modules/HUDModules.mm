@@ -11,8 +11,15 @@ namespace LeviLauncher {
 // ============================================================
 // FPSCounter Module
 // ============================================================
-class FPSCounterModule : public ModuleInterface {
+class FPSCounterModule {
 public:
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string author;
+    std::string description;
+    bool enabled;
+    int loadOrder;
     float fps = 0.0f;
     bool isRunning = false;
     CFTimeInterval lastTimestamp = 0.0;
@@ -41,20 +48,20 @@ public:
         lastTimestamp = timestamp;
     }
 
-    void enable() override {
+    void enable() {
         isRunning = true;
         fpsActive = true;
         lastTimestamp = 0.0;
         NSLog(@"[LeviLauncher] FPSCounter enabled");
     }
 
-    void disable() override {
+    void disable() {
         isRunning = false;
         fpsActive = false;
         NSLog(@"[LeviLauncher] FPSCounter disabled");
     }
 
-    void update(float delta) override {
+    void update(float delta) {
         if (!enabled || !fpsActive) return;
         (void)delta;
     }
@@ -63,8 +70,15 @@ public:
 // ============================================================
 // CPSCounter Module
 // ============================================================
-class CPSCounterModule : public ModuleInterface {
+class CPSCounterModule {
 public:
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string author;
+    std::string description;
+    bool enabled;
+    int loadOrder;
     int leftCPS = 0;
     int rightCPS = 0;
     std::vector<std::pair<double, int>> touchEvents; // (timestamp, 0=left, 1=right)
@@ -99,17 +113,17 @@ public:
         touchEvents.swap(kept);
     }
 
-    void enable() override {
+    void enable() {
         NSLog(@"[LeviLauncher] CPSCounter enabled");
     }
 
-    void disable() override {
+    void disable() {
         touchEvents.clear();
         leftCPS = rightCPS = 0;
         NSLog(@"[LeviLauncher] CPSCounter disabled");
     }
 
-    void update(float delta) override {
+    void update(float delta) {
         if (!enabled) return;
         prune(CACurrentMediaTime());
         (void)delta;
@@ -119,8 +133,15 @@ public:
 // ============================================================
 // KeystrokesHUD Module
 // ============================================================
-class KeystrokesHUDModule : public ModuleInterface {
+class KeystrokesHUDModule {
 public:
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string author;
+    std::string description;
+    bool enabled;
+    int loadOrder;
     bool w = false;
     bool a = false;
     bool s = false;
@@ -151,16 +172,23 @@ public:
         }
     }
 
-    void enable() override { NSLog(@"[LeviLauncher] KeystrokesHUD enabled"); }
-    void disable() override { NSLog(@"[LeviLauncher] KeystrokesHUD disabled"); }
-    void update(float delta) override { (void)delta; }
+    void enable() { NSLog(@"[LeviLauncher] KeystrokesHUD enabled"); }
+    void disable() { NSLog(@"[LeviLauncher] KeystrokesHUD disabled"); }
+    void update(float delta) { (void)delta; }
 };
 
 // ============================================================
 // ComboCounter & ReachDisplay Module
 // ============================================================
-class ComboCounterModule : public ModuleInterface {
+class ComboCounterModule {
 public:
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string author;
+    std::string description;
+    bool enabled;
+    int loadOrder;
     int comboStreak = 0;
     float reachEstimate = 0.0f;
 
@@ -185,20 +213,27 @@ public:
         comboStreak = 0;
     }
 
-    void enable() override {
+    void enable() {
         comboStreak = 0;
         NSLog(@"[LeviLauncher] ComboCounter enabled");
     }
 
-    void disable() override { NSLog(@"[LeviLauncher] ComboCounter disabled"); }
-    void update(float delta) override { (void)delta; }
+    void disable() { NSLog(@"[LeviLauncher] ComboCounter disabled"); }
+    void update(float delta) { (void)delta; }
 };
 
 // ============================================================
 // Clock & SessionTimer Module
 // ============================================================
-class ClockModule : public ModuleInterface {
+class ClockModule {
 public:
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string author;
+    std::string description;
+    bool enabled;
+    int loadOrder;
     double sessionStart = 0.0;
     double sessionElapsed = 0.0;
 
@@ -212,15 +247,15 @@ public:
         loadOrder = 10;
     }
 
-    void enable() override {
+    void enable() {
         sessionStart = CACurrentMediaTime();
         sessionElapsed = 0.0;
         NSLog(@"[LeviLauncher] Clock enabled");
     }
 
-    void disable() override { NSLog(@"[LeviLauncher] Clock disabled"); }
+    void disable() { NSLog(@"[LeviLauncher] Clock disabled"); }
 
-    void update(float delta) override {
+    void update(float delta) {
         if (!enabled) return;
         if (sessionStart > 0.0) {
             sessionElapsed = (double)CACurrentMediaTime() - sessionStart;
@@ -232,8 +267,15 @@ public:
 // ============================================================
 // ServerIP / Watermark Module
 // ============================================================
-class ServerIPModule : public ModuleInterface {
+class ServerIPModule {
 public:
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string author;
+    std::string description;
+    bool enabled;
+    int loadOrder;
     std::string serverAddress;
 
     ServerIPModule() {
@@ -252,9 +294,9 @@ public:
         serverAddress = buf;
     }
 
-    void enable() override { NSLog(@"[LeviLauncher] ServerIP enabled"); }
-    void disable() override { NSLog(@"[LeviLauncher] ServerIP disabled"); }
-    void update(float delta) override { (void)delta; }
+    void enable() { NSLog(@"[LeviLauncher] ServerIP enabled"); }
+    void disable() { NSLog(@"[LeviLauncher] ServerIP disabled"); }
+    void update(float delta) { (void)delta; }
 };
 
 } // namespace LeviLauncher

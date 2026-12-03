@@ -7,8 +7,16 @@ namespace LeviLauncher {
 // ============================================================
 // Fullbright Module
 // ============================================================
-class FullbrightModule : public ModuleInterface {
+class FullbrightModule {
 public:
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string author;
+    std::string description;
+    bool enabled;
+    int loadOrder;
+
     FullbrightModule() {
         id = "fullbright";
         name = "Fullbright";
@@ -19,16 +27,16 @@ public:
         loadOrder = 0;
     }
 
-    void enable() override {
+    void enable() {
         NSLog(@"[LeviLauncher] Fullbright enabled");
         // Inject infinite night vision effect locally
     }
 
-    void disable() override {
+    void disable() {
         NSLog(@"[LeviLauncher] Fullbright disabled");
     }
 
-    void update(float delta) override {
+    void update(float delta) {
         if (!enabled) return;
         // Maintain infinite night vision effect
         NSLog(@"[LeviLauncher] Fullbright update: delta=%f", delta);
@@ -38,8 +46,16 @@ public:
 // ============================================================
 // ArmorHUD Module
 // ============================================================
-class ArmorHUDModule : public ModuleInterface {
+class ArmorHUDModule {
 public:
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string author;
+    std::string description;
+    bool enabled;
+    int loadOrder;
+
     ArmorHUDModule() {
         id = "armor_hud";
         name = "Armor HUD";
@@ -50,15 +66,15 @@ public:
         loadOrder = 1;
     }
 
-    void enable() override {
+    void enable() {
         NSLog(@"[LeviLauncher] ArmorHUD enabled");
     }
 
-    void disable() override {
+    void disable() {
         NSLog(@"[LeviLauncher] ArmorHUD disabled");
     }
 
-    void update(float delta) override {
+    void update(float delta) {
         if (!enabled) return;
         // Parse MobArmorEquipmentPacket and display armor durability
         NSLog(@"[LeviLauncher] ArmorHUD update: delta=%f", delta);
@@ -68,8 +84,16 @@ public:
 // ============================================================
 // PotionHUD Module
 // ============================================================
-class PotionHUDModule : public ModuleInterface {
+class PotionHUDModule {
 public:
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string author;
+    std::string description;
+    bool enabled;
+    int loadOrder;
+
     PotionHUDModule() {
         id = "potion_hud";
         name = "Potion HUD";
@@ -80,15 +104,15 @@ public:
         loadOrder = 2;
     }
 
-    void enable() override {
+    void enable() {
         NSLog(@"[LeviLauncher] PotionHUD enabled");
     }
 
-    void disable() override {
+    void disable() {
         NSLog(@"[LeviLauncher] PotionHUD disabled");
     }
 
-    void update(float delta) override {
+    void update(float delta) {
         if (!enabled) return;
         // Parse MobEffectPacket and render potion effect timers
         NSLog(@"[LeviLauncher] PotionHUD update: delta=%f", delta);
@@ -98,8 +122,16 @@ public:
 // ============================================================
 // CoordinatesHUD Module
 // ============================================================
-class CoordinatesHUDModule : public ModuleInterface {
+class CoordinatesHUDModule {
 public:
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string author;
+    std::string description;
+    bool enabled;
+    int loadOrder;
+
     CoordinatesHUDModule() {
         id = "coordinates_hud";
         name = "Coordinates HUD";
@@ -110,15 +142,15 @@ public:
         loadOrder = 3;
     }
 
-    void enable() override {
+    void enable() {
         NSLog(@"[LeviLauncher] CoordinatesHUD enabled");
     }
 
-    void disable() override {
+    void disable() {
         NSLog(@"[LeviLauncher] CoordinatesHUD disabled");
     }
 
-    void update(float delta) override {
+    void update(float delta) {
         if (!enabled) return;
         // Parse MovePlayerPacket and display coordinates
         NSLog(@"[LeviLauncher] CoordinatesHUD update: delta=%f", delta);
@@ -128,8 +160,15 @@ public:
 // ============================================================
 // PingCounter Module
 // ============================================================
-class PingCounterModule : public ModuleInterface {
+class PingCounterModule {
 public:
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string author;
+    std::string description;
+    bool enabled;
+    int loadOrder;
     int pingMs = 0;
 
     PingCounterModule() {
@@ -142,15 +181,15 @@ public:
         loadOrder = 4;
     }
 
-    void enable() override {
+    void enable() {
         NSLog(@"[LeviLauncher] PingCounter enabled");
     }
 
-    void disable() override {
+    void disable() {
         NSLog(@"[LeviLauncher] PingCounter disabled");
     }
 
-    void update(float delta) override {
+    void update(float delta) {
         if (!enabled) return;
         // Measure RakNet ConnectedPing/ConnectedPong round-trip
         NSLog(@"[LeviLauncher] PingCounter: ping=%dms", pingMs);
@@ -160,8 +199,15 @@ public:
 // ============================================================
 // AutoGG Module
 // ============================================================
-class AutoGGModule : public ModuleInterface {
+class AutoGGModule {
 public:
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string author;
+    std::string description;
+    bool enabled;
+    int loadOrder;
     float delay = 1.5f;
     bool hasSentGG = false;
 
@@ -175,17 +221,17 @@ public:
         loadOrder = 5;
     }
 
-    void enable() override {
+    void enable() {
         NSLog(@"[LeviLauncher] AutoGG enabled (delay: %f)", delay);
         hasSentGG = false;
     }
 
-    void disable() override {
+    void disable() {
         NSLog(@"[LeviLauncher] AutoGG disabled");
         hasSentGG = false;
     }
 
-    void update(float delta) override {
+    void update(float delta) {
         if (!enabled) return;
         // Watch TextPacket for 'Victory', 'Game Over', '1st Killer' and send gg
         NSLog(@"[LeviLauncher] AutoGG update: delay=%f", delay);
@@ -195,8 +241,15 @@ public:
 // ============================================================
 // ToggleSprint Module
 // ============================================================
-class ToggleSprintModule : public ModuleInterface {
+class ToggleSprintModule {
 public:
+    std::string id;
+    std::string name;
+    std::string version;
+    std::string author;
+    std::string description;
+    bool enabled;
+    int loadOrder;
     bool sprintEnabled = false;
 
     ToggleSprintModule() {
@@ -209,17 +262,17 @@ public:
         loadOrder = 6;
     }
 
-    void enable() override {
+    void enable() {
         NSLog(@"[LeviLauncher] ToggleSprint enabled");
         sprintEnabled = true;
     }
 
-    void disable() override {
+    void disable() {
         NSLog(@"[LeviLauncher] ToggleSprint disabled");
         sprintEnabled = false;
     }
 
-    void update(float delta) override {
+    void update(float delta) {
         if (!enabled) return;
         // Inject sprint flag into PlayerAuthInputPacket
         NSLog(@"[LeviLauncher] ToggleSprint update: sprintEnabled=%d", sprintEnabled);

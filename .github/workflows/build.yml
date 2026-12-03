@@ -16,6 +16,7 @@ jobs:
           -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
           -miphoneos-version-min=15.0 \
           -dynamiclib -std=c++17 -fobjc-arc \
+          -IDylib -IDylib/SDK \
           -o build/Payload/LeviLauncher.app/Frameworks/LeviModMenu.dylib \
           Dylib/*.mm Dylib/UI/*.mm Dylib/Modules/*.mm Dylib/Packet/*.mm \
           -framework Foundation -framework UIKit -framework QuartzCore -framework Security \

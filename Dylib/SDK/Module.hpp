@@ -15,6 +15,9 @@ struct ModuleInfo {
     int loadOrder;
 
     ModuleInfo() : enabled(false), loadOrder(0) {}
+
+    ModuleInfo(std::string _id, std::string _name, std::string _version, std::string _author, std::string _description, bool _enabled, int _loadOrder)
+        : id(_id), name(_name), version(_version), author(_author), description(_description), enabled(_enabled), loadOrder(_loadOrder), category("Visuals") {}
 };
 
 class ModuleManager {
