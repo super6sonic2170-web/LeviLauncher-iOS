@@ -1,16 +1,23 @@
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
 #import "SDK/ModuleManager.hpp"
+#import "UI/LeviModMenu.h"
 
-@interface LeviModMenuController : UIViewController
-@property (nonatomic, strong) UIButton *floatingButton;
-@property (nonatomic, strong) UIView *menuContainerView;
-@property (nonatomic, strong) UITableView *moduleTableView;
-@property (nonatomic, assign) BOOL isMenuOpen;
-@property (nonatomic, assign) CGFloat hudX;
-@property (nonatomic, assign) CGFloat hudY;
-@property (nonatomic, assign) int currentTab; // 0=Visuals, 1=HUD, 2=Packet / Utility
-@end
+static UIWindow *getLeviKeyWindow() {
+    for (UIWindowScene *scene in [UIApplication sharedApplication].connectedScenes) {
+        if ([scene isKindOfClass:[UIWindowScene class]]) {
+            for (UIWindow *window in scene.windows) {
+                if (window.isKeyWindow) {
+                    return window;
+                }
+            }
+            if (scene.windows.firstObject) {
+                return scene.windows.firstObject;
+            }
+        }
+    }
+    return nil;
+}
 
 @implementation LeviModMenuController
 
@@ -48,7 +55,7 @@
     [self.floatingButton addGestureRecognizer:pan];
 
     // Attach floating button to key window
-    UIWindow *keyWindow = [UIApplication sharedKeyWindow];
+    UIWindow *keyWindow = getLeviKeyWindow();
     [keyWindow addSubview:self.floatingButton];
 
     // Create Mod Menu Container
@@ -92,7 +99,7 @@
 }
 
 - (void)handlePan:(UIPanGestureRecognizer *__nonnull)gesture {
-    UIWindow *keyWindow = [UIApplication sharedKeyWindow];
+    UIWindow *keyWindow = getLeviKeyWindow();
     CGPoint translation = [gesture translationInView:keyWindow];
     CGPoint center = gesture.view.center;
 
