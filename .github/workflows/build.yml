@@ -19,11 +19,17 @@ jobs:
           -IDylib -IDylib/SDK \
           -o build/Payload/LeviLauncher.app/Frameworks/LeviModMenu.dylib \
           Dylib/*.mm Dylib/UI/*.mm Dylib/Modules/*.mm Dylib/Packet/*.mm \
-          -framework Foundation -framework UIKit -framework QuartzCore -framework Security \
+          -framework Foundation -framework UIKit -framework QuartzCore -framework Security -framework CoreGraphics \
           -install_name @executable_path/Frameworks/LeviModMenu.dylib
     - name: Compile Launcher
       run: |
-        swiftc -target arm64-apple-ios15.0 -sdk $(xcrun --sdk iphoneos --show-sdk-path) -o build/Payload/LeviLauncher.app/LeviLauncher Launcher/ContentView.swift Launcher/LiveContainerRunner.swift
+        swiftc \
+          -target arm64-apple-ios15.0 \
+          -sdk $(xcrun --sdk iphoneos --show-sdk-path) \
+          -o build/Payload/LeviLauncher.app/LeviLauncher \
+          Launcher/ContentView.swift Launcher/LiveContainerRunner.swift \
+          -framework Foundation -framework UIKit -framework SwiftUI \
+          -framework QuartzCore -framework Security -framework CoreGraphics
         cp Launcher/Info.plist build/Payload/LeviLauncher.app/Info.plist
     - name: Sign App
       run: |
