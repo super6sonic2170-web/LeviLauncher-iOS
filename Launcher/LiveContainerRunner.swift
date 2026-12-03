@@ -118,9 +118,11 @@ class CodeSigner {
             throw NSError(domain: "CodeSignerError", code: Int(status), userInfo: [NSLocalizedDescriptionKey: "Failed to import .p12 certificate."])
         }
 
-        guard let identity = firstItem[kSecImportItemIdentity as String] as? SecIdentity else {
+        guard let rawIdentity = firstItem[kSecImportItemIdentity as String],
+              CFGetTypeID(rawIdentity as CFTypeRef) == SecIdentityGetTypeID() else {
             throw NSError(domain: "CodeSignerError", code: -1, userInfo: [NSLocalizedDescriptionKey: "No identity found in .p12 certificate."])
         }
+        let identity = rawIdentity as! SecIdentity
 
         var cert: SecCertificate?
         SecIdentityCopyCertificate(identity, &cert)
