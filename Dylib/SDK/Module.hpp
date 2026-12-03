@@ -10,8 +10,11 @@ struct ModuleInfo {
     std::string version;
     std::string author;
     std::string description;
+    std::string category; // "Visuals", "HUD", or "Packet / Utility"
     bool enabled;
     int loadOrder;
+
+    ModuleInfo() : enabled(false), loadOrder(0) {}
 };
 
 class ModuleManager {

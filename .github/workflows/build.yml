@@ -1,3 +1,4 @@
+# Build LeviLauncher
 name: Build LeviLauncher
 on: [push, pull_request]
 jobs:
@@ -10,10 +11,18 @@ jobs:
     - name: Compile Dylib
       run: |
         mkdir -p build/Payload/LeviLauncher.app/Frameworks
-        clang++ -arch arm64 -std=c++17 -dynamiclib -o build/Payload/LeviLauncher.app/Frameworks/LeviModMenu.dylib Dylib/Main.mm Dylib/UI/LeviModMenu.mm -framework UIKit -framework Foundation
+        clang++ \
+          -target arm64-apple-ios15.0 \
+          -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
+          -miphoneos-version-min=15.0 \
+          -dynamiclib -std=c++17 -fobjc-arc \
+          -o build/Payload/LeviLauncher.app/Frameworks/LeviModMenu.dylib \
+          Dylib/*.mm Dylib/UI/*.mm Dylib/Modules/*.mm Dylib/Packet/*.mm \
+          -framework Foundation -framework UIKit -framework QuartzCore -framework Security \
+          -install_name @executable_path/Frameworks/LeviModMenu.dylib
     - name: Compile Launcher
       run: |
-        swiftc -target arm64-apple-ios15.0 -o build/Payload/LeviLauncher.app/LeviLauncher Launcher/ContentView.swift Launcher/LiveContainerRunner.swift
+        swiftc -target arm64-apple-ios15.0 -sdk $(xcrun --sdk iphoneos --show-sdk-path) -o build/Payload/LeviLauncher.app/LeviLauncher Launcher/ContentView.swift Launcher/LiveContainerRunner.swift
         cp Launcher/Info.plist build/Payload/LeviLauncher.app/Info.plist
     - name: Sign App
       run: |
