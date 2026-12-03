@@ -432,3 +432,17 @@ private let dateFormatter: DateFormatter = {
     formatter.timeStyle = .none
     return formatter
 }()
+
+// MARK: - App Entry Point
+@main
+struct LeviLauncherApp: App {
+    @StateObject private var appState = AppState()
+
+    var body: some Scene {
+        WindowGroup {
+            ContentView()
+                .environmentObject(appState)
+                .preferredColorScheme(.dark)
+        }
+    }
+}

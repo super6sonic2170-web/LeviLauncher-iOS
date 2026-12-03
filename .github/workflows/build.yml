@@ -25,7 +25,7 @@ jobs:
           -target arm64-apple-ios15.0 \
           -sdk $(xcrun --sdk iphoneos --show-sdk-path) \
           -o build/Payload/LeviLauncher.app/LeviLauncher \
-          Launcher/ContentView.swift Launcher/LiveContainerRunner.swift \
+          $(find Launcher -name "*.swift") \
           -framework Foundation -framework UIKit -framework SwiftUI \
           -framework QuartzCore -framework Security -framework CoreGraphics
         cp Launcher/Info.plist build/Payload/LeviLauncher.app/Info.plist
