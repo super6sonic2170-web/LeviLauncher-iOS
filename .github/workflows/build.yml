@@ -6,8 +6,6 @@ jobs:
     runs-on: macos-latest
     steps:
     - uses: actions/checkout@v4
-    - name: Setup Swift
-      uses: swift-actions/setup-swift@v2
     - name: Compile Dylib
       run: |
         mkdir -p build/Payload/LeviLauncher.app/Frameworks
@@ -23,7 +21,7 @@ jobs:
           -install_name @executable_path/Frameworks/LeviModMenu.dylib
     - name: Compile Launcher
       run: |
-        swiftc \
+        xcrun --sdk iphoneos swiftc \
           -target arm64-apple-ios15.0 \
           -sdk $(xcrun --sdk iphoneos --show-sdk-path) \
           -o build/Payload/LeviLauncher.app/LeviLauncher \
