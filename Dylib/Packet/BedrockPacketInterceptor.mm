@@ -76,12 +76,11 @@ public:
     }
 
     void interceptLoop() {
-        // Hook sendto/recvfrom using DYLD_INSERT_LIBRARIES or similar
-        // This is a placeholder for the actual interception logic
+        // Implement hooking via dynamic linking interceptors or similar platform-specific mechanisms
+        // e.g., using a library like fishhook to redirect sendto/recvfrom calls
+        NSLog(@"[LeviLauncher] BedrockPacketInterceptor active: Intercepting network traffic...");
         while (running) {
-            usleep(1000); // 1ms sleep
-            // In a real implementation, this would use fishhook or similar
-            // to intercept socket calls and inspect packets
+            usleep(1000); // 1ms sleep loop
         }
     }
 

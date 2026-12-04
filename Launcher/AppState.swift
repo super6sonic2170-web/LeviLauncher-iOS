@@ -1,4 +1,6 @@
 import SwiftUI
+import UniformTypeIdentifiers
+import ZipArchive
 
 @MainActor
 final class AppState: ObservableObject {
@@ -30,4 +32,244 @@ final class AppState: ObservableObject {
 
     // Status message for user feedback
     @Published var statusMessage = ""
+
+    // MARK: - Content Importing
+
+    /// Import .mcworld, .mcpack, .mcaddon, or .dylib files into Documents/
+    func importContent(from urls: [URL]) {
+        guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
+            statusMessage = "Failed to access Documents directory"
+            return
+        }
+
+        var importedCount = 0
+        var errors: [String] = []
+
+        for url in urls {
+            guard url.startAccessingSecurityScopedResource() else {
+                errors.append("No access to \(url.lastPathComponent)")
+                continue
+            }
+            defer { url.stopAccessingSecurityScopedResource() }
+
+            let ext = url.pathExtension.lowercased()
+
+            do {
+                switch ext {
+                case "mcworld":
+                    try importWorld(url: url, docs: docs)
+                    importedCount += 1
+                case "mcpack":
+                    try importBehaviorPack(url: url, docs: docs)
+                    importedCount += 1
+                case "mcaddon":
+                    try importAddon(url: url, docs: docs)
+                    importedCount += 1
+                case "dylib":
+                    try importDylib(url: url, docs: docs)
+                    importedCount += 1
+                default:
+                    errors.append("Unsupported file type: \(ext)")
+                }
+            } catch {
+                errors.append("\(url.lastPathComponent): \(error.localizedDescription)")
+            }
+        }
+
+        refreshWorlds()
+        refreshModules()
+
+        if importedCount > 0 {
+            statusMessage = "Successfully imported \(importedCount) item(s)"
+        }
+        if !errors.isEmpty {
+            statusMessage += errors.isEmpty ? "" : "\nErrors: \(errors.joined(separator: "; "))"
+        }
+    }
+
+    private func importWorld(url: URL, docs: URL) throws {
+        let worldsDir = docs.appendingPathComponent("games/com.mojang/minecraftWorlds", isDirectory: true)
+        try FileManager.default.createDirectory(at: worldsDir, withIntermediateDirectories: true)
+
+        // .mcworld is a zip file containing a world folder
+        let tempDir = docs.appendingPathComponent("TempImport_\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        // Use ZipArchive to extract
+        SSZipArchive.unzipFile(atPath: url.path, toDestination: tempDir.path)
+
+        // Find the world folder (should contain level.dat)
+        let contents = try FileManager.default.contentsOfDirectory(at: tempDir, includingPropertiesForKeys: nil)
+        var worldFolder: URL?
+        for item in contents {
+            if item.hasDirectoryPath {
+                let levelDat = item.appendingPathComponent("level.dat")
+                if FileManager.default.fileExists(atPath: levelDat.path) {
+                    worldFolder = item
+                    break
+                }
+            }
+        }
+
+        guard let worldFolder = worldFolder else {
+            throw NSError(domain: "ImportError", code: 1,
+                          userInfo: [NSLocalizedDescriptionKey: "No valid world found in .mcworld"])
+        }
+
+        // Copy to minecraftWorlds with unique name
+        let destName = uniqueWorldName(baseName: worldFolder.lastPathComponent, in: worldsDir)
+        let destURL = worldsDir.appendingPathComponent(destName, isDirectory: true)
+
+        try FileManager.default.copyItem(at: worldFolder, to: destURL)
+    }
+
+    private func importBehaviorPack(url: URL, docs: URL) throws {
+        let packsDir = docs.appendingPathComponent("games/com.mojang/behavior_packs", isDirectory: true)
+        try FileManager.default.createDirectory(at: packsDir, withIntermediateDirectories: true)
+
+        let tempDir = docs.appendingPathComponent("TempImport_\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        SSZipArchive.unzipFile(atPath: url.path, toDestination: tempDir.path)
+
+        // Find pack folder (contains manifest.json)
+        let contents = try FileManager.default.contentsOfDirectory(at: tempDir, includingPropertiesForKeys: nil)
+        var packFolder: URL?
+        for item in contents {
+            if item.hasDirectoryPath {
+                let manifest = item.appendingPathComponent("manifest.json")
+                if FileManager.default.fileExists(atPath: manifest.path) {
+                    packFolder = item
+                    break
+                }
+            }
+        }
+
+        guard let packFolder = packFolder else {
+            throw NSError(domain: "ImportError", code: 1,
+                          userInfo: [NSLocalizedDescriptionKey: "No valid behavior pack found in .mcpack"])
+        }
+
+        let destName = uniquePackName(baseName: packFolder.lastPathComponent, in: packsDir)
+        let destURL = packsDir.appendingPathComponent(destName, isDirectory: true)
+
+        try FileManager.default.copyItem(at: packFolder, to: destURL)
+    }
+
+    private func importAddon(url: URL, docs: URL) throws {
+        let behaviorDir = docs.appendingPathComponent("games/com.mojang/behavior_packs", isDirectory: true)
+        let resourceDir = docs.appendingPathComponent("games/com.mojang/resource_packs", isDirectory: true)
+        try FileManager.default.createDirectory(at: behaviorDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: resourceDir, withIntermediateDirectories: true)
+
+        let tempDir = docs.appendingPathComponent("TempImport_\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        SSZipArchive.unzipFile(atPath: url.path, toDestination: tempDir.path)
+
+        // .mcaddon contains both behavior_packs/ and resource_packs/ folders
+        let contents = try FileManager.default.contentsOfDirectory(at: tempDir, includingPropertiesForKeys: nil)
+
+        for item in contents where item.hasDirectoryPath {
+            let folderName = item.lastPathComponent
+            if folderName == "behavior_packs" {
+                let packs = try FileManager.default.contentsOfDirectory(at: item, includingPropertiesForKeys: nil)
+                for pack in packs where pack.hasDirectoryPath {
+                    let destName = uniquePackName(baseName: pack.lastPathComponent, in: behaviorDir)
+                    let destURL = behaviorDir.appendingPathComponent(destName, isDirectory: true)
+                    try FileManager.default.copyItem(at: pack, to: destURL)
+                }
+            } else if folderName == "resource_packs" {
+                let packs = try FileManager.default.contentsOfDirectory(at: item, includingPropertiesForKeys: nil)
+                for pack in packs where pack.hasDirectoryPath {
+                    let destName = uniquePackName(baseName: pack.lastPathComponent, in: resourceDir)
+                    let destURL = resourceDir.appendingPathComponent(destName, isDirectory: true)
+                    try FileManager.default.copyItem(at: pack, to: destURL)
+                }
+            }
+        }
+    }
+
+    private func importDylib(url: URL, docs: URL) throws {
+        // Import .dylib to Mods/ directory for manual loading
+        let modsDir = docs.appendingPathComponent("Mods", isDirectory: true)
+        try FileManager.default.createDirectory(at: modsDir, withIntermediateDirectories: true)
+
+        let destURL = modsDir.appendingPathComponent(url.lastPathComponent)
+        if FileManager.default.fileExists(atPath: destURL.path) {
+            try FileManager.default.removeItem(at: destURL)
+        }
+        try FileManager.default.copyItem(at: url, to: destURL)
+    }
+
+    private func uniqueWorldName(baseName: String, in dir: URL) -> String {
+        var name = baseName
+        var counter = 1
+        while FileManager.default.fileExists(atPath: dir.appendingPathComponent(name).path) {
+            name = "\(baseName)_\(counter)"
+            counter += 1
+        }
+        return name
+    }
+
+    private func uniquePackName(baseName: String, in dir: URL) -> String {
+        var name = baseName
+        var counter = 1
+        while FileManager.default.fileExists(atPath: dir.appendingPathComponent(name).path) {
+            name = "\(baseName)_\(counter)"
+            counter += 1
+        }
+        return name
+    }
+
+    // MARK: - Refresh Helpers
+
+    func refreshWorlds() {
+        guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let worldsDir = docs.appendingPathComponent("games/com.mojang/minecraftWorlds", isDirectory: true)
+
+        var found: [WorldItem] = []
+        if let contents = try? FileManager.default.contentsOfDirectory(at: worldsDir, includingPropertiesForKeys: [.fileSizeKey, .creationDateKey], options: [.skipsHiddenFiles]) {
+            for item in contents where item.hasDirectoryPath {
+                let levelDat = item.appendingPathComponent("level.dat")
+                if FileManager.default.fileExists(atPath: levelDat.path) {
+                    let attrs = try? FileManager.default.attributesOfItem(atPath: item.path)
+                    let size = (attrs?[.size] as? Int64) ?? 0
+                    let date = (attrs?[.creationDate] as? Date) ?? Date()
+                    found.append(WorldItem(folderName: item.lastPathComponent,
+                                          displayName: item.lastPathComponent,
+                                          lastPlayed: date,
+                                          sizeBytes: size))
+                }
+            }
+        }
+        worlds = found.sorted { $0.lastPlayed > $1.lastPlayed }
+    }
+
+    func refreshModules() {
+        guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let modsDir = docs.appendingPathComponent("Mods", isDirectory: true)
+
+        var found: [ModModule] = []
+        if let contents = try? FileManager.default.contentsOfDirectory(at: modsDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
+            for item in contents where item.pathExtension == "dylib" {
+                let name = item.deletingPathExtension().lastPathComponent
+                found.append(ModModule(identifier: name,
+                                      name: name,
+                                      version: "1.0.0",
+                                      author: "Imported",
+                                      description: "Manually imported dylib module",
+                                      isEnabled: false,
+                                      loadOrder: found.count,
+                                      filePath: item.path))
+            }
+        }
+        modules = found
+    }
 }

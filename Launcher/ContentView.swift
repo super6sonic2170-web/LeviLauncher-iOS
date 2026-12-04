@@ -322,6 +322,10 @@ struct ModsManagerView: View {
 // MARK: - 4. Content Manager (Worlds & Packs)
 struct ContentManagerView: View {
     @EnvironmentObject var appState: AppState
+    @State private var showingWorldImporter = false
+    @State private var showingPackImporter = false
+    @State private var showingAddonImporter = false
+    @State private var showingDylibImporter = false
 
     var body: some View {
         NavigationView {
@@ -347,8 +351,106 @@ struct ContentManagerView: View {
                         .padding(.vertical, 4)
                     }
                 }
+
+                Section(header: Text("Behavior Packs (.mcpack)")) {
+                    // List behavior packs from games/com.mojang/behavior_packs
+                    if let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+                        let packsDir = docs.appendingPathComponent("games/com.mojang/behavior_packs", isDirectory: true)
+                        if let contents = try? FileManager.default.contentsOfDirectory(at: packsDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
+                            ForEach(contents.filter { $0.hasDirectoryPath }, id: \.self) { pack in
+                                HStack {
+                                    Image(systemName: "puzzlepiece")
+                                        .foregroundColor(.orange)
+                                        .font(.title2)
+                                    VStack(alignment: .leading) {
+                                        Text(pack.lastPathComponent)
+                                            .font(.headline)
+                                        Text("Behavior Pack")
+                                            .font(.caption)
+                                            .foregroundColor(.gray)
+                                    }
+                                    Spacer()
+                                }
+                                .padding(.vertical, 4)
+                            }
+                        }
+                    }
+                }
+
+                Section(header: Text("Resource Packs (.mcpack)")) {
+                    if let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+                        let packsDir = docs.appendingPathComponent("games/com.mojang/resource_packs", isDirectory: true)
+                        if let contents = try? FileManager.default.contentsOfDirectory(at: packsDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
+                            ForEach(contents.filter { $0.hasDirectoryPath }, id: \.self) { pack in
+                                HStack {
+                                    Image(systemName: "paintpalette")
+                                        .foregroundColor(.purple)
+                                        .font(.title2)
+                                    VStack(alignment: .leading) {
+                                        Text(pack.lastPathComponent)
+                                            .font(.headline)
+                                        Text("Resource Pack")
+                                            .font(.caption)
+                                            .foregroundColor(.gray)
+                                    }
+                                    Spacer()
+                                }
+                                .padding(.vertical, 4)
+                            }
+                        }
+                    }
+                }
+
+                Section(header: Text("Import Content")) {
+                    Button(action: { showingWorldImporter = true }) {
+                        Label("Import World (.mcworld)", systemImage: "square.and.arrow.down.on.square")
+                            .foregroundColor(.cyan)
+                    }
+                    Button(action: { showingPackImporter = true }) {
+                        Label("Import Behavior Pack (.mcpack)", systemImage: "puzzlepiece.extension")
+                            .foregroundColor(.orange)
+                    }
+                    Button(action: { showingAddonImporter = true }) {
+                        Label("Import Addon (.mcaddon)", systemImage: "doc.badge.plus")
+                            .foregroundColor(.purple)
+                    }
+                    Button(action: { showingDylibImporter = true }) {
+                        Label("Import Mod (.dylib)", systemImage: "shippingbox")
+                            .foregroundColor(.green)
+                    }
+                }
             }
             .navigationTitle("Worlds & Packs")
+            .fileImporter(isPresented: $showingWorldImporter, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
+                handleImport(result: result, types: ["mcworld"])
+            }
+            .fileImporter(isPresented: $showingPackImporter, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
+                handleImport(result: result, types: ["mcpack"])
+            }
+            .fileImporter(isPresented: $showingAddonImporter, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
+                handleImport(result: result, types: ["mcaddon"])
+            }
+            .fileImporter(isPresented: $showingDylibImporter, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
+                handleImport(result: result, types: ["dylib"])
+            }
+        }
+    }
+
+    private func handleImport(result: Result<[URL], Error>, types: [String]) {
+        switch result {
+        case .success(let urls):
+            guard let url = urls.first else { return }
+            if url.startAccessingSecurityScopedResource() {
+                defer { url.stopAccessingSecurityScopedResource() }
+                let ext = url.pathExtension.lowercased()
+                if types.contains(ext) {
+                    appState.importContent(from: [url])
+                } else {
+                    appState.statusMessage = "Wrong file type. Expected: \(types.joined(separator: ", "))"
+                }
+            }
+        case .failure(let error):
+            appState.statusMessage = "Import failed: \(error.localizedDescription)"
         }
     }
 }

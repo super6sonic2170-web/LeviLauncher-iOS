@@ -1,0 +1,81 @@
+name: Build LeviMC Mod
+
+on:
+  workflow_dispatch:
+    inputs:
+      mod_github_url:
+        description: 'GitHub URL of the LeviMC mod repo to build'
+        required: true
+        type: string
+  push:
+    paths:
+      - 'ExternalMods/**'
+
+jobs:
+  build-mod:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Get mod name from URL
+        id: mod_info
+        run: |
+          URL="${{ github.event.inputs.mod_github_url }}"
+          if [ -z "$URL" ]; then
+            # If triggered by push to ExternalMods/, find the changed mod
+            CHANGED=$(git diff --name-only HEAD~1 -- ExternalMods/ | head -1)
+            if [ -n "$CHANGED" ]; then
+              MOD=$(echo "$CHANGED" | cut -d'/' -f2)
+              echo "mod_name=$MOD" >> $GITHUB_OUTPUT
+              echo "mod_url=https://github.com/LiteLDev/$MOD.git" >> $GITHUB_OUTPUT
+            else
+              echo "mod_name=unknown" >> $GITHUB_OUTPUT
+              echo "mod_url=" >> $GITHUB_OUTPUT
+            fi
+          else
+            MOD=$(basename "$URL" .git)
+            echo "mod_name=$MOD" >> $GITHUB_OUTPUT
+            echo "mod_url=$URL" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Clone mod repository
+        if: ${{ steps.mod_info.outputs.mod_url != '' }}
+        run: |
+          mkdir -p ExternalMods
+          git clone --depth 1 "${{ steps.mod_info.outputs.mod_url }}" "ExternalMods/${{ steps.mod_info.outputs.mod_name }}"
+
+      - name: Run translate_levimod.py
+        run: |
+          python3 Tools/translate_levimod.py --external-mods ExternalMods --output build/translated_mods --mod "${{ steps.mod_info.outputs.mod_name }}"
+
+      - name: Compile mod dylib
+        run: |
+          cd "build/translated_mods/${{ steps.mod_info.outputs.mod_name }}"
+          chmod +x build_mod.sh
+          ./build_mod.sh
+
+      - name: Package mod artifact
+        run: |
+          MOD_NAME="${{ steps.mod_info.outputs.mod_name }}"
+          mkdir -p build/artifacts
+          cd "build/translated_mods/$MOD_NAME"
+          cp manifest.json "$MOD_NAME.dylib" "build/artifacts/"
+          zip -r "build/artifacts/$MOD_NAME-ios.zip" manifest.json "$MOD_NAME.dylib"
+
+      - name: Upload mod artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.mod_info.outputs.mod_name }}-ios-mod
+          path: build/artifacts/${{ steps.mod_info.outputs.mod_name }}-ios.zip
+
+      - name: Create release (optional)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          echo "Mod ${{ steps.mod_info.outputs.mod_name }} built and ready for iOS import"

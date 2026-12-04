@@ -1,0 +1,9 @@
+{
+  "name": "MyMod",
+  "version": "1.0.0",
+  "author": "Community",
+  "description": "Example mod for LeviLaminaShim",
+  "dependencies": [],
+  "load_order": 100,
+  "enabled": true
+}
