@@ -1,6 +1,5 @@
 import SwiftUI
 import UniformTypeIdentifiers
-import ZipArchive
 
 @MainActor
 final class AppState: ObservableObject {
@@ -97,8 +96,8 @@ final class AppState: ObservableObject {
 
         defer { try? FileManager.default.removeItem(at: tempDir) }
 
-        // Use ZipArchive to extract
-        SSZipArchive.unzipFile(atPath: url.path, toDestination: tempDir.path)
+        // Use MiniZip to extract
+        try MiniZip.unzip(fileAt: url, to: tempDir)
 
         // Find the world folder (should contain level.dat)
         let contents = try FileManager.default.contentsOfDirectory(at: tempDir, includingPropertiesForKeys: nil)
@@ -134,7 +133,7 @@ final class AppState: ObservableObject {
 
         defer { try? FileManager.default.removeItem(at: tempDir) }
 
-        SSZipArchive.unzipFile(atPath: url.path, toDestination: tempDir.path)
+        try MiniZip.unzip(fileAt: url, to: tempDir)
 
         // Find pack folder (contains manifest.json)
         let contents = try FileManager.default.contentsOfDirectory(at: tempDir, includingPropertiesForKeys: nil)
@@ -171,7 +170,7 @@ final class AppState: ObservableObject {
 
         defer { try? FileManager.default.removeItem(at: tempDir) }
 
-        SSZipArchive.unzipFile(atPath: url.path, toDestination: tempDir.path)
+        try MiniZip.unzip(fileAt: url, to: tempDir)
 
         // .mcaddon contains both behavior_packs/ and resource_packs/ folders
         let contents = try FileManager.default.contentsOfDirectory(at: tempDir, includingPropertiesForKeys: nil)

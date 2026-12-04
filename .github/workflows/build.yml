@@ -27,7 +27,8 @@ jobs:
           -o build/Payload/LeviLauncher.app/LeviLauncher \
           $(find Launcher -name "*.swift") \
           -framework Foundation -framework UIKit -framework SwiftUI \
-          -framework QuartzCore -framework Security -framework CoreGraphics
+          -framework QuartzCore -framework Security -framework CoreGraphics \
+31	          -lz
         cp Launcher/Info.plist build/Payload/LeviLauncher.app/Info.plist
     - name: Sign App
       run: |
