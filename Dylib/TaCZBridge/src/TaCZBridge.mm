@@ -3,6 +3,10 @@
 // Ports TaCZ gun mechanics, HUD overlay, and RakNet packet hooks
 //
 
+#import <Foundation/Foundation.h>
+#import <UIKit/UIKit.h>
+#import <QuartzCore/QuartzCore.h>
+
 #include "taczbridge.h"
 #include <mach-o/dyld.h>
 #include <dlfcn.h>

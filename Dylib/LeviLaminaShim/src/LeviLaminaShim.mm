@@ -130,7 +130,9 @@ public:
         info.enabled = true;
 
         JSGlobalContextRef ctx = JSGlobalContextCreate(nullptr);
-        JSGlobalContextSetName(ctx, info.name.c_str());
+        JSStringRef nameStr = JSStringCreateWithUTF8CString(info.name.c_str());
+        JSGlobalContextSetName(ctx, nameStr);
+        JSStringRelease(nameStr);
 
         // Expose LeviLamina JS API
         exposeJSLeviLaminaAPI(ctx);
