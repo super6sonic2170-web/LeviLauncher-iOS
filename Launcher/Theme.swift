@@ -83,7 +83,7 @@ extension View {
     /// Applies LeviLauncher primary button styling: vibrant green, black text, rounded
     func leviPrimaryButton(disabled: Bool = false) -> some View {
         self
-            .font(.headline).bold()
+            .font(.headline).fontWeight(.bold)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .background(disabled ? Color.leviButtonDisabled : Color.leviButtonPrimary)
@@ -101,7 +101,7 @@ extension View {
     /// Applies LeviLauncher secondary button styling: elevated background, green text
     func leviSecondaryButton() -> some View {
         self
-            .font(.subheadline).bold()
+            .font(.subheadline).fontWeight(.bold)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .background(Color.leviBackgroundElevated)
@@ -116,7 +116,7 @@ extension View {
     /// Applies LeviLauncher destructive button styling: red background
     func leviDestructiveButton() -> some View {
         self
-            .font(.headline).bold()
+            .font(.headline).fontWeight(.bold)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .background(Color.leviErrorRed)
@@ -183,7 +183,7 @@ struct LeviSegmentedControl: View {
                     selection = index
                 }) {
                     Text(items[index])
-                        .font(.subheadline).bold()
+                        .font(.subheadline).fontWeight(.bold)
                         .foregroundColor(selection == index ? Color.leviTextOnGreen : Color.leviTextSecondary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
