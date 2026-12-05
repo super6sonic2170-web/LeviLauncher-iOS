@@ -36,7 +36,7 @@ jobs:
         -IDylib -IDylib/LeviLaminaShim/include \
         -install_name @executable_path/Frameworks/LeviLaminaShim.dylib \
         -framework Foundation -framework UIKit -framework JavaScriptCore -framework CoreGraphics \
-        $(find Dylib/LeviLaminaShim/src -name "*.mm" -o -name "*.cpp") \
+        Dylib/LeviLaminaShim/src/LeviLaminaShim.mm \
         -o build/Payload/LeviLauncher.app/Frameworks/LeviLaminaShim.dylib
 
         # 3. TaCZBridge.dylib (TaCZ integration bridge)
@@ -47,7 +47,7 @@ jobs:
         -IDylib -IDylib/LeviLaminaShim/include -IDylib/TaCZBridge/include \
         -install_name @executable_path/Frameworks/TaCZBridge.dylib \
         -framework Foundation -framework UIKit -framework QuartzCore -framework CoreGraphics \
-        $(find Dylib/TaCZBridge/src -name "*.mm" -o -name "*.cpp") \
+        Dylib/TaCZBridge/src/TaCZBridge.mm \
         -o build/Payload/LeviLauncher.app/Frameworks/TaCZBridge.dylib
 
     - name: Generate App Icon

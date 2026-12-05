@@ -4,6 +4,10 @@
 // Built against -framework JavaScriptCore for on-device JS mod runtime
 //
 
+#import <Foundation/Foundation.h>
+#import <UIKit/UIKit.h>
+#import <QuartzCore/QuartzCore.h>
+
 #include "ll/api/mod/mod.h"
 #include "ll/api/event/event.h"
 #include "ll/api/memory/memory.h"
@@ -15,6 +19,7 @@
 #include <mach/mach.h>
 #include <mach/vm_prot.h>
 #include <dlfcn.h>
+#include <sys/mman.h>
 #include <vector>
 #include <string>
 #include <optional>
@@ -36,7 +41,7 @@ struct ModEntry {
     ModEnableFn enableFn = nullptr;
     ModDisableFn disableFn = nullptr;
     void* dylibHandle = nullptr;
-    JSContextRef jsContext = nullptr;
+    JSGlobalContextRef jsContext = nullptr;
 };
 
 class ModManagerImpl {
@@ -124,7 +129,7 @@ public:
         info.description = "LeviMC JavaScript Mod";
         info.enabled = true;
 
-        JSContextRef ctx = JSGlobalContextCreate(nullptr);
+        JSGlobalContextRef ctx = JSGlobalContextCreate(nullptr);
         JSGlobalContextSetName(ctx, info.name.c_str());
 
         // Expose LeviLamina JS API
