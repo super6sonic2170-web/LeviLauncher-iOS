@@ -57,7 +57,7 @@ class MachOPatcher {
             if let cmdData = try? buildLCLoadDylib(path: dylibPath) {
                 newDylibCommands.append((LC_LOAD_DYLIB, cmdData.cmdsize, cmdData.data))
                 newCmdCount += 1
-                newCmdSize += cmdsize
+                newCmdSize += cmdData.cmdsize
             }
         }
 
