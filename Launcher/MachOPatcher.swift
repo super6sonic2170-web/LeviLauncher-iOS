@@ -148,9 +148,3 @@ enum MachOError: Error, LocalizedError {
     }
 }
 
-// MARK: - UInt32 extension
-extension UInt32 {
-    var littleEndianBytes: [UInt8] {
-        [UInt8(self & 0xFF), UInt8((self >> 8) & 0xFF), UInt8((self >> 16) & 0xFF), UInt8((self >> 24) & 0xFF)]
-    }
-}
