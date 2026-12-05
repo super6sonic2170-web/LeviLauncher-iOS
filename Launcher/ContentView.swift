@@ -1,5 +1,22 @@
 import SwiftUI
 
+// MARK: - iOS 15+ Compatible List Background Hiding
+extension View {
+    /// Hides the background of List/ScrollView in a way compatible with iOS 15+
+    @ViewBuilder
+    func hideListBackground() -> some View {
+        if #available(iOS 16.0, *) {
+            self.scrollContentBackground(.hidden)
+        } else {
+            self
+                .onAppear {
+                    UITableView.appearance().backgroundColor = .clear
+                    UITableViewCell.appearance().backgroundColor = .clear
+                }
+        }
+    }
+}
+
 struct ContentView: View {
     @EnvironmentObject var appState: AppState
     @State private var showOnboarding = false
@@ -350,7 +367,7 @@ struct VersionDownloadSheet: View {
                         }
                     }
                 }
-                .scrollContentBackground(.hidden)
+                .hideListBackground()
             }
             .navigationTitle("Download Version")
             .navigationBarTitleDisplayMode(.inline)
@@ -481,7 +498,7 @@ struct VersionsManagerView: View {
                         .padding(.vertical, 4)
                     }
                 }
-                .scrollContentBackground(.hidden)
+                .hideListBackground()
             }
             .navigationTitle("Versions Manager")
         }
@@ -540,6 +557,15 @@ struct ModsManagerView: View {
         ].filter { !$0.1.isEmpty }
     }
 
+    private var moduleIndices: [(String, [Int])] {
+        categorizedModules.map { category, modules in
+            let indices = modules.compactMap { module in
+                appState.modules.firstIndex { $0.id == module.id }
+            }
+            return (category, indices)
+        }
+    }
+
     var body: some View {
         NavigationView {
             ZStack {
@@ -553,53 +579,27 @@ struct ModsManagerView: View {
                                 .foregroundColor(.leviTextMuted)
                                 .textCase(.uppercase)
                         ) {
-                            ForEach($modules) { $mod in
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(mod.name)
-                                            .font(.headline)
-                                            .foregroundColor(.leviTextPrimary)
-                                        Text(mod.description)
-                                            .font(.caption)
-                                            .foregroundColor(.leviTextSecondary)
-                                        Text("By \(mod.author) • v\(mod.version)")
-                                            .font(.caption2)
-                                            .foregroundColor(.leviTextMuted)
-                                    }
-                                    Spacer()
-                                    Toggle("", isOn: Binding(
-                                        get: { mod.isEnabled },
-                                        set: { newValue in
-                                            mod.isEnabled = newValue
-                                            appState.syncModuleToUserDefaults(mod)
+                            ForEach(modules.indices, id: \.self) { index in
+                                let module = modules[index]
+                                let binding = Binding(
+                                    get: { module.isEnabled },
+                                    set: { newValue in
+                                        if let stateIndex = appState.modules.firstIndex(where: { $0.id == module.id }) {
+                                            appState.modules[stateIndex].isEnabled = newValue
+                                            appState.syncModuleToUserDefaults(appState.modules[stateIndex])
                                             SoundManager.shared.play(.toggle)
                                         }
-                                    ))
-                                    .labelsHidden()
-                                    .toggleStyle(LeviToggleStyle())
-                                }
-                                .padding(.vertical, 4)
+                                    }
+                                )
+                                ModuleRow(module: module, isEnabled: binding)
                             }
                             .onMove { indices, newOffset in
-                                var allModules = appState.modules
-                                let categoryModules = allModules.filter { $0.category == category }
-                                var movedModules = categoryModules
-                                movedModules.move(fromOffsets: indices, toOffset: newOffset)
-
-                                // Update load orders
-                                var index = 0
-                                for (i, mod) in allModules.enumerated() {
-                                    if mod.category == category {
-                                        allModules[i].loadOrder = movedModules[index].loadOrder
-                                        index += 1
-                                    }
-                                }
-                                appState.modules = allModules
+                                moveModules(in: category, indices: indices, newOffset: newOffset)
                             }
                         }
                     }
                 }
-                .scrollContentBackground(.hidden)
+                .hideListBackground()
             }
             .navigationTitle("Native Mods Manager")
             .toolbar {
@@ -607,6 +607,47 @@ struct ModsManagerView: View {
                     .foregroundColor(.leviGreenPrimary)
             }
         }
+
+        private func moveModules(in category: String, indices: IndexSet, newOffset: Int) {
+            var allModules = appState.modules
+            var categoryModules = allModules.filter { $0.category == category }
+            categoryModules.move(fromOffsets: indices, toOffset: newOffset)
+
+            var index = 0
+            for (i, mod) in allModules.enumerated() {
+                if mod.category == category {
+                    allModules[i].loadOrder = categoryModules[index].loadOrder
+                    index += 1
+                }
+            }
+            appState.modules = allModules
+        }
+    }
+
+// MARK: - Module Row Helper View
+struct ModuleRow: View {
+    let module: ModModule
+    @Binding var isEnabled: Bool
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(module.name)
+                    .font(.headline)
+                    .foregroundColor(.leviTextPrimary)
+                Text(module.description)
+                    .font(.caption)
+                    .foregroundColor(.leviTextSecondary)
+                Text("By \(module.author) • v\(module.version)")
+                    .font(.caption2)
+                    .foregroundColor(.leviTextMuted)
+            }
+            Spacer()
+            Toggle("", isOn: $isEnabled)
+                .labelsHidden()
+                .toggleStyle(LeviToggleStyle())
+        }
+        .padding(.vertical, 4)
     }
 }
 
@@ -753,7 +794,7 @@ struct ContentManagerView: View {
                         }
                     }
                 }
-                .scrollContentBackground(.hidden)
+                .hideListBackground()
             }
             .navigationTitle("Worlds & Packs")
             .fileImporter(isPresented: $showingWorldImporter, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
@@ -887,7 +928,7 @@ struct SettingsView: View {
                             .foregroundColor(.leviTextMuted)
                     }
                 }
-                .scrollContentBackground(.hidden)
+                .hideListBackground()
                 .background(Color.leviBackgroundPrimary)
             }
             .navigationTitle("Settings")
