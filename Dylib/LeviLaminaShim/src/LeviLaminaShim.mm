@@ -1,3 +1,6 @@
+#ifndef VM_PROT_EXEC
+#define VM_PROT_EXEC ((vm_prot_t) 0x04)
+#endif
 //
 // LeviLaminaShim.dylib - iOS ARM64 LeviLamina Compatibility Layer
 // Provides ll::mod, ll::event, ll::memory, ll::service, ll::io APIs for iOS
