@@ -91,7 +91,9 @@ struct MiniZip {
 
             let fileData = try Data(contentsOf: fileURL)
             let uncompressedSize = UInt32(fileData.count)
-            let crc = crc32(0, fileData)
+            let crc = fileData.withUnsafeBytes { (ptr: UnsafeRawBufferPointer) in
+                crc32(0, ptr.bindMemory(to: Bytef.self).baseAddress!, uInt(fileData.count))
+            }
 
             // Try deflate compression
             let (compressedData, compressionMethod) = try deflateCompress(data: fileData)
@@ -267,8 +269,6 @@ struct MiniZip {
 
     private static func inflateDecompress(data: Data, expectedSize: UInt32) throws -> Data {
         var stream = z_stream()
-        stream.next_in = UnsafeMutablePointer<Bytef>(mutating: [UInt8](data))
-        stream.avail_in = uInt(data.count)
         stream.zalloc = nil
         stream.zfree = nil
         stream.opaque = nil
@@ -280,38 +280,40 @@ struct MiniZip {
         }
         defer { inflateEnd(&stream) }
 
-        var output = Data()
-        output.count = Int(expectedSize)
-        var outputBytes = [UInt8](repeating: 0, count: Int(expectedSize))
+        // Use withUnsafeBytes for input data to ensure pointer validity
+        return try data.withUnsafeBytes { (inputPtr: UnsafeRawBufferPointer) in
+            let inputBase = inputPtr.bindMemory(to: Bytef.self).baseAddress!
+            stream.next_in = UnsafeMutablePointer<Bytef>(mutating: inputBase)
+            stream.avail_in = uInt(data.count)
 
-        stream.next_out = UnsafeMutablePointer<Bytef>(mutating: outputBytes)
-        stream.avail_out = uInt(outputBytes.count)
+            // Pre-allocate output buffer with expected size + some headroom
+            var outputBytes = [UInt8](repeating: 0, count: Int(expectedSize) + 4096)
 
-        var totalOut: uLong = 0
-        while stream.avail_in > 0 || stream.avail_out == 0 {
-            let ret = inflate(&stream, Z_NO_FLUSH)
-            if ret == Z_STREAM_END { break }
-            guard ret == Z_OK else {
-                throw MiniZipError("inflate failed: \(ret)")
-            }
-            if stream.avail_out == 0 {
-                // Need more output buffer
-                let currentTotal = Int(stream.total_out)
-                outputBytes.append(contentsOf: [UInt8](repeating: 0, count: 4096))
-                stream.next_out = UnsafeMutablePointer<Bytef>(mutating: outputBytes) + currentTotal
-                stream.avail_out = 4096
+            return try withUnsafeMutableBufferPointer(to: &outputBytes) { outputBuffer in
+                stream.next_out = outputBuffer.baseAddress!.assumingMemoryBound(to: Bytef.self)
+                stream.avail_out = uInt(outputBytes.count)
+
+                while true {
+                    let ret = inflate(&stream, Z_NO_FLUSH)
+                    if ret == Z_STREAM_END { break }
+                    guard ret == Z_OK else {
+                        throw MiniZipError("inflate failed: \(ret)")
+                    }
+                    // Buffer should be large enough since we know expected size + headroom
+                    if stream.avail_out == 0 {
+                        throw MiniZipError("Output buffer exhausted during decompression")
+                    }
+                }
+
+                let finalSize = Int(stream.total_out)
+                return Data(outputBuffer.prefix(finalSize))
             }
         }
-
-        let finalSize = Int(stream.total_out)
-        return Data(outputBytes.prefix(finalSize))
     }
 
     private static func deflateCompress(data: Data) throws -> (Data, UInt16) {
         // Try deflate compression
         var stream = z_stream()
-        stream.next_in = UnsafeMutablePointer<Bytef>(mutating: [UInt8](data))
-        stream.avail_in = uInt(data.count)
         stream.zalloc = nil
         stream.zfree = nil
         stream.opaque = nil
@@ -323,49 +325,46 @@ struct MiniZip {
         }
         defer { deflateEnd(&stream) }
 
-        var output = Data()
-        output.count = data.count + 16 // Initial guess
-        var outputBytes = [UInt8](repeating: 0, count: data.count + 16)
+        // Use withUnsafeBytes for input data to ensure pointer validity
+        return try data.withUnsafeBytes { (inputPtr: UnsafeRawBufferPointer) in
+            let inputBase = inputPtr.bindMemory(to: Bytef.self).baseAddress!
+            stream.next_in = UnsafeMutablePointer<Bytef>(mutating: inputBase)
+            stream.avail_in = uInt(data.count)
 
-        stream.next_out = UnsafeMutablePointer<Bytef>(mutating: outputBytes)
-        stream.avail_out = uInt(outputBytes.count)
+            // Pre-allocate output buffer (compressed can't be larger than original + overhead)
+            var outputBytes = [UInt8](repeating: 0, count: data.count + 16 + 4096)
 
-        while stream.avail_in > 0 {
-            let ret = deflate(&stream, Z_NO_FLUSH)
-            guard ret == Z_OK else {
-                throw MiniZipError("deflate failed: \(ret)")
-            }
-            if stream.avail_out == 0 {
-                let currentTotal = Int(stream.total_out)
-                outputBytes.append(contentsOf: [UInt8](repeating: 0, count: 4096))
-                stream.next_out = UnsafeMutablePointer<Bytef>(mutating: outputBytes) + currentTotal
-                stream.avail_out = 4096
+            return try withUnsafeMutableBufferPointer(to: &outputBytes) { outputBuffer in
+                stream.next_out = outputBuffer.baseAddress!.assumingMemoryBound(to: Bytef.self)
+                stream.avail_out = uInt(outputBytes.count)
+
+                // Compress with Z_NO_FLUSH
+                while stream.avail_in > 0 {
+                    let ret = deflate(&stream, Z_NO_FLUSH)
+                    guard ret == Z_OK else {
+                        throw MiniZipError("deflate failed: \(ret)")
+                    }
+                }
+
+                // Finish compression
+                var finishRet: Int32 = Z_OK
+                repeat {
+                    let ret = deflate(&stream, Z_FINISH)
+                    finishRet = ret
+                    guard ret == Z_OK || ret == Z_STREAM_END else {
+                        throw MiniZipError("deflate finish failed: \(ret)")
+                    }
+                } while finishRet != Z_STREAM_END
+
+                let compressedData = Data(outputBuffer.prefix(Int(stream.total_out)))
+
+                // If compressed is not smaller, use stored
+                if compressedData.count >= data.count {
+                    return (data, 0)
+                }
+                return (compressedData, 8)
             }
         }
-
-        // Finish
-        var finishRet: Int32 = Z_OK
-        repeat {
-            let ret = deflate(&stream, Z_FINISH)
-            finishRet = ret
-            guard ret == Z_OK || ret == Z_STREAM_END else {
-                throw MiniZipError("deflate finish failed: \(ret)")
-            }
-            if stream.avail_out == 0 {
-                let currentTotal = Int(stream.total_out)
-                outputBytes.append(contentsOf: [UInt8](repeating: 0, count: 4096))
-                stream.next_out = UnsafeMutablePointer<Bytef>(mutating: outputBytes) + currentTotal
-                stream.avail_out = 4096
-            }
-        } while finishRet != Z_STREAM_END
-
-        let compressedData = Data(outputBytes.prefix(Int(stream.total_out)))
-
-        // If compressed is not smaller, use stored
-        if compressedData.count >= data.count {
-            return (data, 0)
-        }
-        return (compressedData, 8)
     }
 
     // MARK: - ZIP Writing Helpers
