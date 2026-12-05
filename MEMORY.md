@@ -1,1 +1,2 @@
 - [MiniZip Rewrite](minizip-rewrite.md) — MiniZip.swift rewritten to pure Swift+zlib
+- [iOS SDK Audit](ios-sdk-audit.md) — Full iOS 15+ SDK compliance audit of all Launcher/*.swift files
