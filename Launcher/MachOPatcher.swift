@@ -1,10 +1,10 @@
 import Foundation
 
 // MARK: - Mach-O 64-bit Constants
-private let MH_MAGIC_64: UInt32 = 0xFEEDFACF
-private let LC_LOAD_DYLIB: UInt32 = 0x0C
-private let LC_CODE_SIGNATURE: UInt32 = 0x1D
-private let MACH_HEADER_64_SIZE = 32
+internal let MH_MAGIC_64: UInt32 = 0xFEEDFACF
+internal let LC_LOAD_DYLIB: UInt32 = 0x0C
+internal let LC_CODE_SIGNATURE: UInt32 = 0x1D
+internal let MACH_HEADER_64_SIZE = 32
 
 // MARK: - MachOPatcher
 class MachOPatcher {
@@ -57,7 +57,7 @@ class MachOPatcher {
             if let cmdData = try? buildLCLoadDylib(path: dylibPath) {
                 newDylibCommands.append((LC_LOAD_DYLIB, cmdData.cmdsize, cmdData.data))
                 newCmdCount += 1
-                newCmdSize += cmdData.cmdsize
+                newCmdSize += cmdsize
             }
         }
 
@@ -69,12 +69,12 @@ class MachOPatcher {
         newBinary.append(mutableData.subdata(in: 0..<MACH_HEADER_64_SIZE))
 
         // Write kept commands
-        for (cmd, cmdsize, data) in keptCommands {
+        for (_, _, data) in keptCommands {
             newBinary.append(data)
         }
 
         // Write new dylib commands
-        for (cmd, cmdsize, data) in newDylibCommands {
+        for (_, _, data) in newDylibCommands {
             newBinary.append(data)
         }
 
@@ -101,7 +101,7 @@ class MachOPatcher {
 
     // MARK: - Helpers
 
-    private static func readUInt32(at offset: Int, in data: Data) -> UInt32 {
+    static func readUInt32(at offset: Int, in data: Data) -> UInt32 {
         guard offset + 4 <= data.count else { return 0 }
         var value: UInt32 = 0
         for i in 0..<4 {
@@ -110,7 +110,7 @@ class MachOPatcher {
         return value
     }
 
-    private static func writeUInt32(_ value: UInt32, at offset: Int, in data: inout Data) {
+    static func writeUInt32(_ value: UInt32, at offset: Int, in data: inout Data) {
         guard offset + 4 <= data.count else { return }
         for i in 0..<4 {
             data[offset + i] = UInt8((value >> (8 * i)) & 0xFF)
