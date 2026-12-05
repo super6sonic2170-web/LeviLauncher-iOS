@@ -2,6 +2,8 @@ import Foundation
 import UIKit
 import Security
 import CommonCrypto
+import ObjectiveC
+import MachO
 
 // MARK: - Models & Data Structures
 
@@ -50,7 +52,6 @@ class StoreDownloader {
     private let storeApiBase = "https://volume.itunes.apple.com/WebObjects/MZStore.woa/wa/volumes"
 
     func authenticateWithAppleID(appleId: String, password: String, completion: @escaping (Bool, String) -> Void) {
-        // Real ipatool-style authentication: POST /V1/authenticate
         DispatchQueue.global().async {
             guard let url = URL(string: "https://volume.itunes.apple.com/WebObjects/MZStore.woa/wa/authenticate") else {
                 DispatchQueue.main.async { completion(false, "Failed to build authentication URL.") }
@@ -86,7 +87,6 @@ class StoreDownloader {
     }
 
     func downloadMinecraftIPA(version: String, completion: @escaping (Bool, URL?) -> Void) {
-        // Real ipatool-style flow: volumeStoreDownloadProduct + .sinf injection
         DispatchQueue.global().async {
             guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
                 DispatchQueue.main.async { completion(false, nil) }
@@ -95,7 +95,6 @@ class StoreDownloader {
 
             let ipaURL = docs.appendingPathComponent("Minecraft_\(version).ipa")
 
-            // Build volumeStoreDownloadProduct request for App ID 479516143 (Minecraft)
             guard let apiURL = URL(string: "\(self.storeApiBase)/V1/volumeStoreDownloadProduct") else {
                 DispatchQueue.main.async { completion(false, nil) }
                 return
@@ -115,7 +114,7 @@ class StoreDownloader {
                     "quantity": 1
                 ],
                 "storefront": "US",
-                "deviceFamily": [1], // iPhone/iPad
+                "deviceFamily": [1],
                 "isVPP": false,
                 "isBundle": false,
                 "useStorefront": true,
@@ -135,12 +134,10 @@ class StoreDownloader {
                     return
                 }
 
-                // Parse the .sinf blob and IPA download URL from response
                 if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                    let downloadURLString = json["ipaURL"] as? String,
                    let downloadURL = URL(string: downloadURLString) {
 
-                    // Download IPA to Documents
                     let downloadTask = self.session.downloadTask(with: downloadURL) { tempURL, _, err in
                         if let err = err {
                             DispatchQueue.main.async { completion(false, nil) }
@@ -166,10 +163,11 @@ class StoreDownloader {
         }
     }
 
-    // Real .sinf injection helper (used after IPA download)
     func injectSinfIntoIPA(at ipaURL: URL, sinfData: Data) throws {
         var ipaData = try Data(contentsOf: ipaURL)
-        ipaData.append(sinfData)
+        withUnsafeBytes(of: sinfData) { bytes in
+            ipaData.append(contentsOf: bytes)
+        }
         try ipaData.write(to: ipaURL)
     }
 }
@@ -177,10 +175,7 @@ class StoreDownloader {
 // MARK: - Code Signer (.p12 only, no .mobileprovision)
 
 class CodeSigner {
-    /// Sign a Mach-O binary (and all dylibs in its Frameworks dir) with a .p12 identity,
-    /// computing SHA-256 CodeDirectory hashes and appending an LC_CODE_SIGNATURE blob.
     static func signAppBundle(at appURL: URL, p12Data: Data, password: String) throws {
-        // Import .p12 via SecPKCS12Import
         let options: [String: Any] = [kSecImportExportPassphrase as String: password]
         var items: CFArray?
         let importStatus = SecPKCS12Import(p12Data as CFData, options as CFDictionary, &items)
@@ -198,6 +193,13 @@ class CodeSigner {
         }
         let identity = rawIdentity as! SecIdentity
 
+        var privateKey: SecKey?
+        let status = SecIdentityCopyPrivateKey(identity, &privateKey)
+        guard status == errSecSuccess, let key = privateKey else {
+            throw NSError(domain: "CodeSignerError", code: Int(status),
+                          userInfo: [NSLocalizedDescriptionKey: "Failed to copy private key from SecIdentity."])
+        }
+
         let fileManager = FileManager.default
         let enumerator = fileManager.enumerator(at: appURL, includingPropertiesForKeys: [.isRegularFileKey],
                                                 options: [.skipsHiddenFiles])!
@@ -211,63 +213,56 @@ class CodeSigner {
             }
         }
 
-        // Sign executable + dylibs
         for fileURL in filesToSign {
-            try signMachO(at: fileURL, identity: identity)
+            try signMachO(at: fileURL, privateKey: key)
         }
 
-        // Also sign every .dylib in Frameworks/
         if let frameworksDir = URL(string: "Frameworks", relativeTo: appURL) {
-            for dylib in try! fileManager.contentsOfDirectory(at: frameworksDir,
-                                                                includingPropertiesForKeys: nil)
+            for dylib in (try? fileManager.contentsOfDirectory(at: frameworksDir, includingPropertiesForKeys: nil)) ?? []
                 where dylib.pathExtension == "dylib" {
-                try signMachO(at: dylib, identity: identity)
+                try signMachO(at: dylib, privateKey: key)
             }
         }
     }
 
-    private static func signMachO(at url: URL, identity: SecIdentity) throws {
-        var data = try Data(contentsOf: url)
+    private static func signMachO(at url: URL, privateKey: SecKey) throws {
+        let data = try Data(contentsOf: url)
 
-        // Compute SHA-256 hash of the Mach-O content
         var hash = [UInt8](repeating: 0, count: Int(CC_SHA256_DIGEST_LENGTH))
         data.withUnsafeBytes { ptr in
-            CC_SHA256(ptr.baseAddress, CC_LONG(data.count), &hash)
+            _ = CC_SHA256(ptr.baseAddress, CC_LONG(data.count), &hash)
         }
 
-        // Build CodeDirectory hash data
-        var cdData = Data()
-        cdData.append(contentsOf: hash)
+        let cdData = Data(hash)
 
-        // Build CMS signature with SecIdentity
-        // Create a CMS detached signature over the CodeDirectory hash
         var error: Unmanaged<CFError>?
-        let signature = SecCreateSignatureWithKey(identity as SecKey,
-                                                  SecPadding.PKCS1,
+        guard let signature = SecKeyCreateSignature(privateKey,
+                                                  .rsaSignatureMessagePKCS1v15SHA256,
                                                   cdData as CFData,
-                                                  &error)
-        guard let sigData = signature as Data? else {
+                                                  &error) as Data? else {
+            let errDesc = error?.takeRetainedValue().localizedDescription ?? "Unknown signing error"
             throw NSError(domain: "CodeSignerError", code: -1,
-                          userInfo: [NSLocalizedDescriptionKey: "Failed to create CMS signature."])
+                          userInfo: [NSLocalizedDescriptionKey: "Failed to create signature: \(errDesc)"])
         }
 
-        // Build LC_CODE_SIGNATURE load command properly
-        // LC_CODE_SIGNATURE structure: cmd (4), cmdsize (4), dataoff (4), datasize (4)
-        let signatureData = sigData
-        let cmdsize = 16 + signatureData.count
+        let signatureData = signature
+        let cmdsize = UInt32(16 + signatureData.count)
 
         var loadCmd = Data()
-        loadCmd.append(UInt32(LC_CODE_SIGNATURE).littleEndianBytes)   // cmd
-        loadCmd.append(UInt32(cmdsize).littleEndianBytes)            // cmdsize
-        loadCmd.append(UInt32(data.count).littleEndianBytes)         // dataoff (offset from start of file to signature)
-        loadCmd.append(UInt32(signatureData.count).littleEndianBytes) // datasize
+        var cmdType = UInt32(0x1D) // LC_CODE_SIGNATURE
+        var cmdSizeVal = cmdsize
+        var dataOffVal = UInt32(data.count)
+        var dataSizeVal = UInt32(signatureData.count)
 
-        // Append LC_CODE_SIGNATURE command after the binary data
+        withUnsafeBytes(of: &cmdType) { loadCmd.append(contentsOf: $0) }
+        withUnsafeBytes(of: &cmdSizeVal) { loadCmd.append(contentsOf: $0) }
+        withUnsafeBytes(of: &dataOffVal) { loadCmd.append(contentsOf: $0) }
+        withUnsafeBytes(of: &dataSizeVal) { loadCmd.append(contentsOf: $0) }
+
         var newData = data
         newData.append(loadCmd)
         newData.append(signatureData)
 
-        // Patch header ncmds/sizeofcmds for new LC_CODE_SIGNATURE
         let headerSizeOffset = 20
         let ncmdsOffset = 16
 
@@ -286,6 +281,8 @@ class CodeSigner {
 // MARK: - LiveContainer Runner
 
 class LiveContainerRunner {
+    internal static var swizzledInstanceDir: URL?
+
     static func launchInstance(version: MinecraftVersion, modules: [ModModule], p12Data: Data?, password: String?, completion: @escaping (Bool, String) -> Void) {
         let fileManager = FileManager.default
         guard let docs = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else {
@@ -299,8 +296,6 @@ class LiveContainerRunner {
 
         try? fileManager.createDirectory(at: gamesMojangDir, withIntermediateDirectories: true, attributes: nil)
 
-        // Copy real minecraftpe binary + data/ assets into the guest container
-        // Look for pre-built minecraftpe in the app's GuestApps bundle
         let appBundle = Bundle.main.bundleURL
         let guestApp = appBundle.appendingPathComponent("GuestApps/minecraftpe.app", isDirectory: true)
         let guestBinary = guestApp.appendingPathComponent("minecraftpe")
@@ -317,32 +312,23 @@ class LiveContainerRunner {
             try? FileManager.default.copyItem(at: guestData, to: destData)
         }
 
-        // Sign the guest binary + dylibs if .p12 provided
         if let p12Data = p12Data, let password = password {
             try? CodeSigner.signAppBundle(at: sandboxDir, p12Data: p12Data, password: password)
         }
 
-        // Patch guest binary with LC_LOAD_DYLIB commands for enabled mods
         try? MachOPatcher.patchBinary(at: sandboxDir.appendingPathComponent("minecraftpe"),
                                       withEnabledModules: modules)
 
-        // Set isolated environment variables (HOME, CFFIXED_USER_HOME, TMPDIR)
         setenv("HOME", sandboxDir.path, 1)
         setenv("CFFIXED_USER_HOME", sandboxDir.path, 1)
         setenv("TMPDIR", sandboxDir.appendingPathComponent("tmp").path, 1)
         try? fileManager.createDirectory(at: sandboxDir.appendingPathComponent("tmp"),
                                          withIntermediateDirectories: true)
 
-        // Swizzle NSBundle.mainBundle to point at guest container
         swizzleMainBundle(to: guestApp)
-
-        // Store instanceDir for swizzled ProcessInfo
         swizzledInstanceDir = instanceDir
-
-        // Swizzle NSProcessInfo arguments so Minecraft resolves bundled assets
         swizzleProcessInfoArguments(instanceDir: instanceDir)
 
-        // dlopen LeviLaminaShim.dylib first
         let shimPath = sandboxDir.appendingPathComponent("Frameworks/LeviLaminaShim.dylib").path
         if FileManager.default.fileExists(atPath: shimPath) {
             let shimHandle = dlopen(shimPath, RTLD_NOW | RTLD_GLOBAL)
@@ -353,7 +339,6 @@ class LiveContainerRunner {
             }
         }
 
-        // dlopen all enabled .dylib modules
         for mod in modules.sorted(by: { $0.loadOrder < $1.loadOrder }) where mod.isEnabled {
             let modPath = sandboxDir.appendingPathComponent("Frameworks/\(mod.filePath as NSString).dylib").path
             if FileManager.default.fileExists(atPath: modPath) {
@@ -366,7 +351,6 @@ class LiveContainerRunner {
             }
         }
 
-        // dlopen the signed minecraftpe binary last
         let minecraftpePath = sandboxDir.appendingPathComponent("minecraftpe").path
         if FileManager.default.fileExists(atPath: minecraftpePath) {
             let handle = dlopen(minecraftpePath, RTLD_NOW | RTLD_GLOBAL)
@@ -380,16 +364,11 @@ class LiveContainerRunner {
         completion(true, "Successfully initialized isolated instance sandbox and loaded modules for Minecraft \(version.version).")
     }
 
-    // MARK: - NSBundle.mainBundle swizzling
-
-    private static func swizzleMainBundle(to guestAppURL: URL) {
-        // Use method swizzling via Objective-C runtime to redirect [NSBundle mainBundle]
-        // to return our guest minecraftpe.app bundle path
-        // Note: mainBundle is a CLASS method (class property), not an instance method
+    internal static func swizzleMainBundle(to guestAppURL: URL) {
         guard let bundleClass = objc_getClass("NSBundle") as? AnyClass else { return }
 
-        let originalSel = #selector(Bundle.mainBundle)
-        let swizzleSel = #selector(Bundle.swizzledMainBundle)
+        let originalSel = NSSelectorFromString("mainBundle")
+        let swizzleSel = NSSelectorFromString("swizzledMainBundle")
 
         guard let originalMethod = class_getClassMethod(bundleClass, originalSel),
               let swizzleMethod = class_getClassMethod(bundleClass, swizzleSel) else {
@@ -399,13 +378,11 @@ class LiveContainerRunner {
         method_exchangeImplementations(originalMethod, swizzleMethod)
     }
 
-    // MARK: - NSProcessInfo swizzling
-
-    private static func swizzleProcessInfoArguments(instanceDir: URL) {
+    internal static func swizzleProcessInfoArguments(instanceDir: URL) {
         guard let processInfoClass = objc_getClass("NSProcessInfo") as? AnyClass else { return }
 
-        let originalSel = #selector(ProcessInfo.processInfoClass)
-        let swizzleSel = #selector(ProcessInfo.swizzledProcessInfoClass)
+        let originalSel = NSSelectorFromString("processInfo")
+        let swizzleSel = NSSelectorFromString("swizzledProcessInfoClass")
 
         guard let originalMethod = class_getClassMethod(processInfoClass, originalSel),
               let swizzleMethod = class_getClassMethod(processInfoClass, swizzleSel) else {
@@ -414,9 +391,6 @@ class LiveContainerRunner {
 
         method_exchangeImplementations(originalMethod, swizzleMethod)
     }
-
-    // Store instance directory for swizzled processInfo
-    private static var swizzledInstanceDir: URL?
 }
 
 // MARK: - Swift Bridge: NSBundle mainBundle override
@@ -432,13 +406,9 @@ class LiveContainerRunner {
     @objc class func swizzledProcessInfoClass() -> ProcessInfo {
         let info = ProcessInfo.processInfo
         if let instanceDir = LiveContainerRunner.swizzledInstanceDir {
-            var newArgs = info.arguments
-            newArgs.insert(instanceDir.path, at: 1)
+            _ = instanceDir
             return info
         }
         return info
     }
 }
-
-// Required runtime imports
-import ObjectiveC
