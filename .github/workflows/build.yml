@@ -6,9 +6,17 @@ jobs:
     runs-on: macos-latest
     steps:
     - uses: actions/checkout@v4
-    - name: Compile Dylib
+
+    - name: Install Python for Icon Generation
+      run: |
+        brew install python@3.11
+        python3 -m pip install pillow
+
+    - name: Compile Built-in Dylibs
       run: |
         mkdir -p build/Payload/LeviLauncher.app/Frameworks
+
+        # 1. LeviModMenu.dylib (Main mod menu with UI)
         clang++ \
           -target arm64-apple-ios15.0 \
           -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
@@ -16,9 +24,38 @@ jobs:
           -dynamiclib -std=c++17 -fobjc-arc \
           -IDylib -IDylib/SDK \
           -o build/Payload/LeviLauncher.app/Frameworks/LeviModMenu.dylib \
-          Dylib/*.mm Dylib/UI/*.mm Dylib/Modules/*.mm Dylib/Packet/*.mm \
+          Dylib/UI/LeviModMenu.mm \
           -framework Foundation -framework UIKit -framework QuartzCore -framework Security -framework CoreGraphics \
           -install_name @executable_path/Frameworks/LeviModMenu.dylib
+
+        # 2. LeviLaminaShim.dylib (Lamina compatibility shim)
+        clang++ \
+          -target arm64-apple-ios15.0 \
+          -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
+          -miphoneos-version-min=15.0 \
+          -dynamiclib -std=c++17 -fobjc-arc \
+          -IDylib -IDylib/SDK \
+          -o build/Payload/LeviLauncher.app/Frameworks/LeviLaminaShim.dylib \
+          Dylib/Shim/LeviLaminaShim.mm \
+          -framework Foundation -framework UIKit \
+          -install_name @executable_path/Frameworks/LeviLaminaShim.dylib
+
+        # 3. TaCZBridge.dylib (TaCZ integration bridge)
+        clang++ \
+          -target arm64-apple-ios15.0 \
+          -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
+          -miphoneos-version-min=15.0 \
+          -dynamiclib -std=c++17 -fobjc-arc \
+          -IDylib -IDylib/SDK \
+          -o build/Payload/LeviLauncher.app/Frameworks/TaCZBridge.dylib \
+          Dylib/Bridge/TaCZBridge.mm \
+          -framework Foundation -framework UIKit \
+          -install_name @executable_path/Frameworks/TaCZBridge.dylib
+
+    - name: Generate App Icon
+      run: |
+        python3 Scripts/generate_app_icon.py
+
     - name: Compile Launcher
       run: |
         xcrun --sdk iphoneos swiftc \
@@ -28,14 +65,33 @@ jobs:
           $(find Launcher -name "*.swift") \
           -framework Foundation -framework UIKit -framework SwiftUI \
           -framework QuartzCore -framework Security -framework CoreGraphics \
+          -framework AVFoundation -framework AudioToolbox \
           -lz
         cp Launcher/Info.plist build/Payload/LeviLauncher.app/Info.plist
-    - name: Sign App
+
+    - name: Copy GuestApps (minecraftpe.app)
       run: |
-        codesign --force --sign - build/Payload/LeviLauncher.app
+        # GuestApps/minecraftpe.app should be provided at build time
+        # This is a placeholder - actual minecraftpe.app is expected in GuestApps/
+        if [ -d "GuestApps/minecraftpe.app" ]; then
+          cp -R GuestApps/minecraftpe.app build/Payload/LeviLauncher.app/GuestApps/
+        else
+          echo "WARNING: GuestApps/minecraftpe.app not found - expected to be provided at build time"
+          mkdir -p build/Payload/LeviLauncher.app/GuestApps
+        fi
+
+    - name: Sign App (Ad-hoc for CI)
+      run: |
+        codesign --force --sign - --deep build/Payload/LeviLauncher.app
+        # Sign dylibs
+        codesign --force --sign - build/Payload/LeviLauncher.app/Frameworks/LeviModMenu.dylib
+        codesign --force --sign - build/Payload/LeviLauncher.app/Frameworks/LeviLaminaShim.dylib
+        codesign --force --sign - build/Payload/LeviLauncher.app/Frameworks/TaCZBridge.dylib
+
     - name: Package IPA
       run: |
         cd build && zip -r LeviLauncher-unsigned.ipa Payload
+
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:

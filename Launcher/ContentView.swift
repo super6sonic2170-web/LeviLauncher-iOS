@@ -2,40 +2,54 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject var appState: AppState
+    @State private var showOnboarding = false
 
     var body: some View {
-        TabView(selection: $appState.selectedTab) {
-            HomePlayView()
-                .tabItem {
-                    Label("Play", systemImage: "play.circle.fill")
-                }
-                .tag(0)
+        ZStack {
+            Color.leviBackgroundPrimary.ignoresSafeArea()
 
-            VersionsManagerView()
-                .tabItem {
-                    Label("Versions", systemImage: "cube.box.fill")
-                }
-                .tag(1)
+            TabView(selection: $appState.selectedTab) {
+                HomePlayView()
+                    .tabItem {
+                        Label("Play", systemImage: "play.circle.fill")
+                    }
+                    .tag(0)
 
-            ModsManagerView()
-                .tabItem {
-                    Label("Native Mods", systemImage: "puzzlepiece.extension.fill")
-                }
-                .tag(2)
+                VersionsManagerView()
+                    .tabItem {
+                        Label("Versions", systemImage: "cube.box.fill")
+                    }
+                    .tag(1)
 
-            ContentManagerView()
-                .tabItem {
-                    Label("Worlds & Packs", systemImage: "map.fill")
-                }
-                .tag(3)
+                ModsManagerView()
+                    .tabItem {
+                        Label("Native Mods", systemImage: "puzzlepiece.extension.fill")
+                    }
+                    .tag(2)
 
-            SettingsView()
-                .tabItem {
-                    Label("Settings", systemImage: "gearshape.fill")
-                }
-                .tag(4)
+                ContentManagerView()
+                    .tabItem {
+                        Label("Worlds & Packs", systemImage: "map.fill")
+                    }
+                    .tag(3)
+
+                SettingsView()
+                    .tabItem {
+                        Label("Settings", systemImage: "gearshape.fill")
+                    }
+                    .tag(4)
+            }
+            .accentColor(.leviGreenPrimary)
         }
-        .accentColor(.cyan)
+        .sheet(isPresented: $showOnboarding) {
+            OnboardingView(onComplete: { showOnboarding = false })
+        }
+        .onAppear {
+            if !appState.hasCompletedOnboarding {
+                showOnboarding = true
+            }
+        }
+        .preferredColorScheme(.dark)
     }
 }
 
@@ -44,11 +58,18 @@ struct HomePlayView: View {
     @EnvironmentObject var appState: AppState
     @State private var showingLaunchAlert = false
     @State private var launchStatusText = ""
+    @State private var showingVersionPicker = false
+    @State private var showingDownloadPicker = false
+    @State private var isLaunching = false
+
+    var canLaunch: Bool {
+        appState.selectedVersion != nil && (appState.isAppleIDAuthenticated || appState.hasImportedMinecraft)
+    }
 
     var body: some View {
         NavigationView {
             ZStack {
-                Color(UIColor.systemGroupedBackground).ignoresSafeArea()
+                Color.leviBackgroundPrimary.ignoresSafeArea()
 
                 ScrollView {
                     VStack(spacing: 20) {
@@ -57,30 +78,29 @@ struct HomePlayView: View {
                             HStack {
                                 Image(systemName: "gamecontroller.fill")
                                     .font(.system(size: 32))
-                                    .foregroundColor(.cyan)
+                                    .foregroundColor(.leviGreenPrimary)
                                 VStack(alignment: .leading) {
                                     Text("LeviLauncher")
                                         .font(.title2)
                                         .bold()
-                                        .foregroundColor(.white)
+                                        .foregroundColor(.leviTextPrimary)
                                     Text("iOS Native Minecraft Launcher")
                                         .font(.subheadline)
-                                        .foregroundColor(.gray)
+                                        .foregroundColor(.leviTextSecondary)
                                 }
                                 Spacer()
                                 Circle()
-                                    .fill(appState.p12Info != nil ? Color.green : Color.orange)
+                                    .fill(appState.p12Info != nil ? Color.leviGreenPrimary : Color.leviWarningOrange)
                                     .frame(width: 12, height: 12)
                                     .overlay(
                                         Circle()
-                                            .stroke(Color.white.opacity(0.3), lineWidth: 2)
+                                            .stroke(Color.leviTextPrimary.opacity(0.3), lineWidth: 2)
                                     )
                                     .help(appState.p12Info != nil ? ".p12 Signed Active" : "No .p12 Loaded")
                             }
                         }
                         .padding()
-                        .background(Color(UIColor.secondarySystemGroupedBackground))
-                        .cornerRadius(16)
+                        .leviCard()
                         .padding(.horizontal)
 
                         // Active Version Selector Card
@@ -88,19 +108,19 @@ struct HomePlayView: View {
                             Text("ACTIVE INSTANCE")
                                 .font(.caption)
                                 .bold()
-                                .foregroundColor(.gray)
+                                .foregroundColor(.leviTextMuted)
 
                             HStack {
                                 Image(systemName: "cube.fill")
-                                    .foregroundColor(.cyan)
+                                    .foregroundColor(.leviGreenPrimary)
                                     .font(.title3)
                                 VStack(alignment: .leading) {
                                     Text(appState.selectedVersion?.displayName ?? "Select a version")
                                         .font(.headline)
-                                        .foregroundColor(.white)
+                                        .foregroundColor(.leviTextPrimary)
                                     Text(appState.selectedVersion?.releaseDate ?? "")
                                         .font(.caption)
-                                        .foregroundColor(.gray)
+                                        .foregroundColor(.leviTextMuted)
                                 }
                                 Spacer()
                                 NavigationLink(destination: VersionsManagerView()) {
@@ -109,15 +129,14 @@ struct HomePlayView: View {
                                         .bold()
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 6)
-                                        .background(Color.cyan.opacity(0.2))
-                                        .foregroundColor(.cyan)
+                                        .background(Color.leviGreenMuted)
+                                        .foregroundColor(.leviGreenPrimary)
                                         .cornerRadius(8)
                                 }
                             }
                         }
                         .padding()
-                        .background(Color(UIColor.secondarySystemGroupedBackground))
-                        .cornerRadius(16)
+                        .leviCard()
                         .padding(.horizontal)
 
                         // Quick Mod Status Summary Card
@@ -126,57 +145,123 @@ struct HomePlayView: View {
                                 Text("ACTIVE NATIVE MODS")
                                     .font(.caption)
                                     .bold()
-                                    .foregroundColor(.gray)
+                                    .foregroundColor(.leviTextMuted)
                                 Spacer()
                                 Text("\(appState.modules.filter { $0.isEnabled }.count) Enabled")
                                     .font(.caption)
-                                    .foregroundColor(.cyan)
+                                    .foregroundColor(.leviGreenPrimary)
                             }
 
-                            ForEach(appState.modules.prefix(3)) { mod in
-                                HStack {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .foregroundColor(.green)
-                                        .font(.subheadline)
-                                    Text(mod.name)
-                                        .font(.subheadline)
-                                        .foregroundColor(.white)
-                                    Spacer()
-                                    Text(mod.version)
-                                        .font(.caption2)
-                                        .foregroundColor(.gray)
+                            if appState.modules.filter({ $0.isEnabled }).isEmpty {
+                                Text("No mods enabled")
+                                    .font(.subheadline)
+                                    .foregroundColor(.leviTextMuted)
+                                    .frame(maxWidth: .infinity, alignment: .center)
+                                    .padding(.vertical, 8)
+                            } else {
+                                ForEach(appState.modules.filter { $0.isEnabled }.prefix(3)) { mod in
+                                    HStack {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .foregroundColor(.leviGreenPrimary)
+                                            .font(.subheadline)
+                                        Text(mod.name)
+                                            .font(.subheadline)
+                                            .foregroundColor(.leviTextPrimary)
+                                        Spacer()
+                                        Text(mod.version)
+                                            .font(.caption2)
+                                            .foregroundColor(.leviTextMuted)
+                                    }
                                 }
                             }
                         }
                         .padding()
-                        .background(Color(UIColor.secondarySystemGroupedBackground))
-                        .cornerRadius(16)
+                        .leviCard()
+                        .padding(.horizontal)
+
+                        // Apple ID Status / Launch Readiness Card
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack {
+                                Image(systemName: canLaunch ? "checkmark.shield.fill" : "exclamationmark.shield.fill")
+                                    .foregroundColor(canLaunch ? .leviGreenPrimary : .leviWarningOrange)
+                                    .font(.title3)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(canLaunch ? "Ready to Launch" : "Setup Required")
+                                        .font(.headline)
+                                        .foregroundColor(.leviTextPrimary)
+                                    Text(canLaunch ? "All requirements met" : launchHintText)
+                                        .font(.caption)
+                                        .foregroundColor(.leviTextSecondary)
+                                }
+                            }
+                        }
+                        .padding()
+                        .leviCard()
                         .padding(.horizontal)
 
                         // Launch Button
                         Button(action: {
                             guard let version = appState.selectedVersion else { return }
+                            isLaunching = true
+                            SoundManager.shared.play(.click)
                             LiveContainerRunner.launchInstance(version: version, modules: appState.modules, p12Data: appState.p12Data, password: appState.p12Password) { success, msg in
+                                isLaunching = false
                                 launchStatusText = msg
                                 showingLaunchAlert = true
+                                SoundManager.shared.play(success ? .success : .error)
                             }
                         }) {
                             HStack {
-                                Image(systemName: "play.fill")
-                                    .font(.title2)
-                                Text("LAUNCH MINECRAFT")
+                                if isLaunching {
+                                    ProgressView()
+                                        .progressViewStyle(CircularProgressViewStyle(tint: .black))
+                                        .scaleEffect(0.9)
+                                } else {
+                                    Image(systemName: "play.fill")
+                                        .font(.title2)
+                                }
+                                Text(isLaunching ? "LAUNCHING..." : "LAUNCH MINECRAFT")
                                     .font(.headline)
                                     .bold()
                             }
                             .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Color.cyan)
-                            .foregroundColor(.black)
-                            .cornerRadius(16)
-                            .shadow(color: Color.cyan.opacity(0.4), radius: 8, x: 0, y: 4)
+                            .padding(.vertical, 16)
                         }
+                        .leviPrimaryButton(disabled: !canLaunch || isLaunching)
+                        .disabled(!canLaunch || isLaunching)
                         .padding(.horizontal)
-                        .padding(.top, 10)
+
+                        // Download Minecraft Version Button
+                        Button(action: {
+                            showingDownloadPicker = true
+                            SoundManager.shared.play(.click)
+                        }) {
+                            HStack {
+                                Image(systemName: "icloud.and.arrow.down.fill")
+                                    .font(.title3)
+                                Text("DOWNLOAD MINECRAFT VERSION")
+                                    .font(.headline)
+                                    .bold()
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                        }
+                        .leviSecondaryButton()
+                        .padding(.horizontal)
+
+                        // Download Progress (if downloading)
+                        if appState.isDownloadingVersion {
+                            VStack(spacing: 8) {
+                                ProgressView(value: appState.downloadProgress)
+                                    .progressViewStyle(LeviProgressViewStyle())
+                                Text("Downloading Minecraft \(appState.downloadingVersion)… \(Int(appState.downloadProgress * 100))%")
+                                    .font(.caption)
+                                    .foregroundColor(.leviTextSecondary)
+                            }
+                            .padding()
+                            .leviCard()
+                            .padding(.horizontal)
+                        }
                     }
                     .padding(.vertical)
                 }
@@ -184,6 +269,123 @@ struct HomePlayView: View {
             .navigationBarHidden(true)
             .alert(isPresented: $showingLaunchAlert) {
                 Alert(title: Text("LeviLauncher Execution"), message: Text(launchStatusText), dismissButton: .default(Text("OK")))
+            }
+            .sheet(isPresented: $showingDownloadPicker) {
+                VersionDownloadSheet(onDismiss: { showingDownloadPicker = false })
+            }
+        }
+    }
+
+    private var launchHintText: String {
+        var hints: [String] = []
+        if !appState.isAppleIDAuthenticated {
+            hints.append("Sign in with Apple ID")
+        }
+        if !appState.hasImportedMinecraft && appState.selectedVersion == nil {
+            hints.append("Select or import Minecraft")
+        }
+        return hints.joined(separator: " or ")
+    }
+}
+
+// MARK: - Version Download Sheet
+struct VersionDownloadSheet: View {
+    @EnvironmentObject var appState: AppState
+    let onDismiss: () -> Void
+
+    private let availableVersions = [
+        ("1.21.44", "1.21.44", "Nov 2024"),
+        ("1.21.43", "1.21.43", "Oct 2024"),
+        ("1.21.42", "1.21.42", "Oct 2024"),
+        ("1.21.41", "1.21.41", "Sep 2024"),
+        ("1.21.40", "1.21.40", "Sep 2024"),
+        ("1.21.30", "1.21.30", "Aug 2024"),
+        ("1.21.20", "1.21.20", "Jul 2024"),
+        ("1.21.10", "1.21.10", "Jun 2024"),
+        ("1.21.0", "1.21.0 (Tricky Trials)", "Jun 2024"),
+        ("1.20.81", "1.20.81", "May 2024"),
+    ]
+
+    var body: some View {
+        NavigationView {
+            ZStack {
+                Color.leviBackgroundPrimary.ignoresSafeArea()
+                List {
+                    Section(header: Text("AVAILABLE VERSIONS").font(.caption).foregroundColor(.leviTextMuted)) {
+                        ForEach(availableVersions, id: \.0) { version in
+                            HStack {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(version.1)
+                                        .font(.headline)
+                                        .foregroundColor(.leviTextPrimary)
+                                    Text("Released: \(version.2)")
+                                        .font(.caption)
+                                        .foregroundColor(.leviTextMuted)
+                                }
+                                Spacer()
+                                if appState.isDownloadingVersion && appState.downloadingVersion == version.1 {
+                                    ProgressView()
+                                        .progressViewStyle(CircularProgressViewStyle(tint: .leviGreenPrimary))
+                                        .scaleEffect(0.8)
+                                } else if appState.versions.contains(where: { $0.version == version.1 && $0.isDownloaded }) {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundColor(.leviGreenPrimary)
+                                } else {
+                                    Button(action: {
+                                        downloadVersion(version.1)
+                                    }) {
+                                        Text("Download")
+                                            .font(.subheadline)
+                                            .bold()
+                                            .padding(.horizontal, 14)
+                                            .padding(.vertical, 6)
+                                            .background(Color.leviGreenMuted)
+                                            .foregroundColor(.leviGreenPrimary)
+                                            .cornerRadius(8)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                }
+                .scrollContentBackground(.hidden)
+            }
+            .navigationTitle("Download Version")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Done") {
+                        onDismiss()
+                        SoundManager.shared.play(.click)
+                    }
+                    .foregroundColor(.leviGreenPrimary)
+                }
+            }
+        }
+    }
+
+    private func downloadVersion(_ version: String) {
+        appState.isDownloadingVersion = true
+        appState.downloadingVersion = version
+        appState.downloadProgress = 0
+
+        StoreDownloader.shared.downloadMinecraftIPA(version: version) { success, url in
+            DispatchQueue.main.async {
+                appState.isDownloadingVersion = false
+                if success {
+                    appState.statusMessage = "Downloaded Minecraft \(version)"
+                    SoundManager.shared.play(.success)
+                    // Update versions list
+                    if let idx = appState.versions.firstIndex(where: { $0.version == version }) {
+                        appState.versions[idx].isDownloaded = true
+                        appState.selectedVersion = appState.versions[idx]
+                    }
+                } else {
+                    appState.statusMessage = "Failed to download \(version)"
+                    SoundManager.shared.play(.error)
+                }
             }
         }
     }
@@ -196,85 +398,129 @@ struct VersionsManagerView: View {
 
     var body: some View {
         NavigationView {
-            List {
-                Section(header: Text("Available Minecraft Versions")) {
-                    ForEach($appState.versions) { $version in
-                        HStack {
-                            Image(systemName: version.isDownloaded ? "checkmark.circle.fill" : "icloud.and.download")
-                                .foregroundColor(version.isDownloaded ? .green : .cyan)
-                            VStack(alignment: .leading) {
-                                Text(version.displayName)
-                                    .font(.headline)
-                                Text("Released: \(version.releaseDate)")
-                                    .font(.caption)
-                                    .foregroundColor(.gray)
-                            }
-                            Spacer()
-                            if version.isDownloaded {
-                                Button(action: {
-                                    appState.selectedVersion = version
-                                }) {
-                                    Text(appState.selectedVersion?.version == version.version ? "Active" : "Select")
-                                        .font(.subheadline)
-                                        .bold()
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 4)
-                                        .background(appState.selectedVersion?.version == version.version ? Color.green.opacity(0.2) : Color.gray.opacity(0.2))
-                                        .foregroundColor(appState.selectedVersion?.version == version.version ? .green : .white)
-                                        .cornerRadius(6)
+            ZStack {
+                Color.leviBackgroundPrimary.ignoresSafeArea()
+                List {
+                    Section(header: Text("AVAILABLE MINECRAFT VERSIONS").font(.caption).foregroundColor(.leviTextMuted)) {
+                        ForEach($appState.versions) { $version in
+                            HStack {
+                                Image(systemName: version.isDownloaded ? "checkmark.circle.fill" : "icloud.and.download")
+                                    .foregroundColor(version.isDownloaded ? .leviGreenPrimary : .leviGreenPrimary.opacity(0.6))
+                                    .font(.title3)
+                                VStack(alignment: .leading) {
+                                    Text(version.displayName)
+                                        .font(.headline)
+                                        .foregroundColor(.leviTextPrimary)
+                                    Text("Released: \(version.releaseDate)")
+                                        .font(.caption)
+                                        .foregroundColor(.leviTextMuted)
                                 }
-                            } else {
-                                Button(action: {
-                                    StoreDownloader.shared.downloadMinecraftIPA(version: version.version) { success, url in
-                                        if success {
-                                            version.isDownloaded = true
-                                            appState.selectedVersion = version
-                                        }
+                                Spacer()
+                                if version.isDownloaded {
+                                    Button(action: {
+                                        appState.selectedVersion = version
+                                        SoundManager.shared.play(.click)
+                                    }) {
+                                        Text(appState.selectedVersion?.version == version.version ? "Active" : "Select")
+                                            .font(.subheadline)
+                                            .bold()
+                                            .padding(.horizontal, 10)
+                                            .padding(.vertical, 4)
+                                            .background(appState.selectedVersion?.version == version.version ? Color.leviGreenMuted : Color.leviBackgroundTertiary)
+                                            .foregroundColor(appState.selectedVersion?.version == version.version ? .leviGreenPrimary : .leviTextSecondary)
+                                            .cornerRadius(6)
                                     }
-                                }) {
-                                    Text("Download")
-                                        .font(.subheadline)
-                                        .bold()
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 4)
-                                        .background(Color.cyan.opacity(0.2))
-                                        .foregroundColor(.cyan)
-                                        .cornerRadius(6)
+                                    .buttonStyle(.plain)
+                                } else {
+                                    Button(action: {
+                                        downloadVersion(version.version)
+                                    }) {
+                                        Text("Download")
+                                            .font(.subheadline)
+                                            .bold()
+                                            .padding(.horizontal, 10)
+                                            .padding(.vertical, 4)
+                                            .background(Color.leviGreenMuted)
+                                            .foregroundColor(.leviGreenPrimary)
+                                            .cornerRadius(6)
+                                    }
+                                    .buttonStyle(.plain)
                                 }
                             }
+                            .padding(.vertical, 4)
+                        }
+                    }
+
+                    Section(header: Text("APP STORE .IPA DOWNLOADER").font(.caption).foregroundColor(.leviTextMuted)) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Apple ID Authentication (ipatool)")
+                                .font(.subheadline)
+                                .bold()
+                                .foregroundColor(.leviTextPrimary)
+
+                            TextField("Apple ID Email", text: $appState.appleIdUsername)
+                                .leviTextField()
+                                .autocapitalization(.none)
+
+                            SecureField("App-Specific Password", text: $appState.appleIdPassword)
+                                .leviTextField()
+
+                            Button(action: {
+                                authenticateAppleID()
+                            }) {
+                                HStack {
+                                    Image(systemName: "person.badge.key.fill")
+                                    Text("Authenticate & Link Store")
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                            }
+                            .leviPrimaryButton(disabled: appState.appleIdUsername.isEmpty || appState.appleIdPassword.isEmpty)
+                            .disabled(appState.appleIdUsername.isEmpty || appState.appleIdPassword.isEmpty)
                         }
                         .padding(.vertical, 4)
                     }
                 }
-
-                Section(header: Text("App Store .ipa Downloader")) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Apple ID Authentication (ipatool)")
-                            .font(.subheadline)
-                            .bold()
-                        TextField("Apple ID Email", text: $appState.appleIdUsername)
-                            .textFieldStyle(RoundedBorderTextFieldStyle())
-                            .autocapitalization(.none)
-                        SecureField("App-Specific Password", text: $appState.appleIdPassword)
-                            .textFieldStyle(RoundedBorderTextFieldStyle())
-                        Button(action: {
-                            StoreDownloader.shared.authenticateWithAppleID(appleId: appState.appleIdUsername, password: appState.appleIdPassword) { success, msg in
-                                appState.statusMessage = msg
-                            }
-                        }) {
-                            Text("Authenticate & Link Store")
-                                .bold()
-                                .frame(maxWidth: .infinity)
-                                .padding(8)
-                                .background(Color.cyan)
-                                .foregroundColor(.black)
-                                .cornerRadius(8)
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
+                .scrollContentBackground(.hidden)
             }
             .navigationTitle("Versions Manager")
+        }
+    }
+
+    private func downloadVersion(_ version: String) {
+        appState.isDownloadingVersion = true
+        appState.downloadingVersion = version
+        appState.downloadProgress = 0
+
+        StoreDownloader.shared.downloadMinecraftIPA(version: version) { success, url in
+            DispatchQueue.main.async {
+                appState.isDownloadingVersion = false
+                if success {
+                    appState.statusMessage = "Downloaded Minecraft \(version)"
+                    SoundManager.shared.play(.success)
+                    if let idx = appState.versions.firstIndex(where: { $0.version == version }) {
+                        appState.versions[idx].isDownloaded = true
+                        appState.selectedVersion = appState.versions[idx]
+                    }
+                } else {
+                    appState.statusMessage = "Failed to download \(version)"
+                    SoundManager.shared.play(.error)
+                }
+            }
+        }
+    }
+
+    private func authenticateAppleID() {
+        StoreDownloader.shared.authenticateWithAppleID(appleId: appState.appleIdUsername, password: appState.appleIdPassword) { success, msg in
+            DispatchQueue.main.async {
+                appState.statusMessage = msg
+                if success {
+                    appState.isAppleIDAuthenticated = true
+                    SoundManager.shared.play(.success)
+                } else {
+                    SoundManager.shared.play(.error)
+                }
+            }
         }
     }
 }
@@ -283,37 +529,82 @@ struct VersionsManagerView: View {
 struct ModsManagerView: View {
     @EnvironmentObject var appState: AppState
 
+    private var categorizedModules: [(String, [ModModule])] {
+        let visuals = appState.modules.filter { $0.category == "Visuals" }
+        let hud = appState.modules.filter { $0.category == "HUD" }
+        let packet = appState.modules.filter { $0.category == "Packet / Utility" }
+        return [
+            ("VISUALS", visuals),
+            ("HUD", hud),
+            ("PACKET / UTILITY", packet)
+        ].filter { !$0.1.isEmpty }
+    }
+
     var body: some View {
         NavigationView {
-            List {
-                ForEach($appState.modules) { $mod in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(mod.name)
-                                .font(.headline)
-                            Text(mod.description)
+            ZStack {
+                Color.leviBackgroundPrimary.ignoresSafeArea()
+                List {
+                    ForEach(categorizedModules, id: \.0) { category, modules in
+                        Section(header:
+                            Text(category)
                                 .font(.caption)
-                                .foregroundColor(.gray)
-                            Text("By \(mod.author) • v\(mod.version)")
-                                .font(.caption2)
-                                .foregroundColor(.cyan)
+                                .bold()
+                                .foregroundColor(.leviTextMuted)
+                                .textCase(.uppercase)
+                        ) {
+                            ForEach($modules) { $mod in
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(mod.name)
+                                            .font(.headline)
+                                            .foregroundColor(.leviTextPrimary)
+                                        Text(mod.description)
+                                            .font(.caption)
+                                            .foregroundColor(.leviTextSecondary)
+                                        Text("By \(mod.author) • v\(mod.version)")
+                                            .font(.caption2)
+                                            .foregroundColor(.leviTextMuted)
+                                    }
+                                    Spacer()
+                                    Toggle("", isOn: Binding(
+                                        get: { mod.isEnabled },
+                                        set: { newValue in
+                                            mod.isEnabled = newValue
+                                            appState.syncModuleToUserDefaults(mod)
+                                            SoundManager.shared.play(.toggle)
+                                        }
+                                    ))
+                                    .labelsHidden()
+                                    .toggleStyle(LeviToggleStyle())
+                                }
+                                .padding(.vertical, 4)
+                            }
+                            .onMove { indices, newOffset in
+                                var allModules = appState.modules
+                                let categoryModules = allModules.filter { $0.category == category }
+                                var movedModules = categoryModules
+                                movedModules.move(fromOffsets: indices, toOffset: newOffset)
+
+                                // Update load orders
+                                var index = 0
+                                for (i, mod) in allModules.enumerated() {
+                                    if mod.category == category {
+                                        allModules[i].loadOrder = movedModules[index].loadOrder
+                                        index += 1
+                                    }
+                                }
+                                appState.modules = allModules
+                            }
                         }
-                        Spacer()
-                        Toggle("", isOn: $mod.isEnabled)
-                            .labelsHidden()
-                    }
-                    .padding(.vertical, 4)
-                }
-                .onMove { indices, newOffset in
-                    appState.modules.move(fromOffsets: indices, toOffset: newOffset)
-                    for (index, _) in appState.modules.enumerated() {
-                        appState.modules[index].loadOrder = index
                     }
                 }
+                .scrollContentBackground(.hidden)
             }
             .navigationTitle("Native Mods Manager")
             .toolbar {
                 EditButton()
+                    .foregroundColor(.leviGreenPrimary)
             }
         }
     }
@@ -326,99 +617,143 @@ struct ContentManagerView: View {
     @State private var showingPackImporter = false
     @State private var showingAddonImporter = false
     @State private var showingDylibImporter = false
+    @State private var showingFolderPicker = false
 
     var body: some View {
         NavigationView {
-            List {
-                Section(header: Text("Installed Worlds (.mcworld)")) {
-                    ForEach(appState.worlds) { world in
-                        HStack {
-                            Image(systemName: "globe")
-                                .foregroundColor(.cyan)
-                                .font(.title2)
-                            VStack(alignment: .leading) {
-                                Text(world.displayName)
-                                    .font(.headline)
-                                Text("Folder: \(world.folderName)")
-                                    .font(.caption)
-                                    .foregroundColor(.gray)
-                            }
-                            Spacer()
-                            Text("\(world.sizeBytes / 1024 / 1024) MB")
-                                .font(.caption)
-                                .foregroundColor(.gray)
-                        }
-                        .padding(.vertical, 4)
-                    }
-                }
-
-                Section(header: Text("Behavior Packs (.mcpack)")) {
-                    // List behavior packs from games/com.mojang/behavior_packs
-                    if let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
-                        let packsDir = docs.appendingPathComponent("games/com.mojang/behavior_packs", isDirectory: true)
-                        if let contents = try? FileManager.default.contentsOfDirectory(at: packsDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
-                            ForEach(contents.filter { $0.hasDirectoryPath }, id: \.self) { pack in
+            ZStack {
+                Color.leviBackgroundPrimary.ignoresSafeArea()
+                List {
+                    Section(header: Text("INSTALLED WORLDS (.MCWORLD)").font(.caption).foregroundColor(.leviTextMuted)) {
+                        if appState.worlds.isEmpty {
+                            Text("No worlds installed")
+                                .foregroundColor(.leviTextMuted)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                                .padding(.vertical, 20)
+                        } else {
+                            ForEach(appState.worlds) { world in
                                 HStack {
-                                    Image(systemName: "puzzlepiece")
-                                        .foregroundColor(.orange)
+                                    Image(systemName: "globe")
+                                        .foregroundColor(.leviGreenPrimary)
                                         .font(.title2)
                                     VStack(alignment: .leading) {
-                                        Text(pack.lastPathComponent)
+                                        Text(world.displayName)
                                             .font(.headline)
-                                        Text("Behavior Pack")
+                                            .foregroundColor(.leviTextPrimary)
+                                        Text("Folder: \(world.folderName)")
                                             .font(.caption)
-                                            .foregroundColor(.gray)
+                                            .foregroundColor(.leviTextMuted)
                                     }
                                     Spacer()
+                                    Text("\(world.sizeBytes / 1024 / 1024) MB")
+                                        .font(.caption)
+                                        .foregroundColor(.leviTextMuted)
                                 }
                                 .padding(.vertical, 4)
                             }
                         }
                     }
-                }
 
-                Section(header: Text("Resource Packs (.mcpack)")) {
-                    if let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
-                        let packsDir = docs.appendingPathComponent("games/com.mojang/resource_packs", isDirectory: true)
-                        if let contents = try? FileManager.default.contentsOfDirectory(at: packsDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
-                            ForEach(contents.filter { $0.hasDirectoryPath }, id: \.self) { pack in
-                                HStack {
-                                    Image(systemName: "paintpalette")
-                                        .foregroundColor(.purple)
-                                        .font(.title2)
-                                    VStack(alignment: .leading) {
-                                        Text(pack.lastPathComponent)
-                                            .font(.headline)
-                                        Text("Resource Pack")
-                                            .font(.caption)
-                                            .foregroundColor(.gray)
+                    Section(header: Text("BEHAVIOR PACKS (.MCPACK)").font(.caption).foregroundColor(.leviTextMuted)) {
+                        if let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+                            let packsDir = docs.appendingPathComponent("games/com.mojang/behavior_packs", isDirectory: true)
+                            if let contents = try? FileManager.default.contentsOfDirectory(at: packsDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
+                                let packs = contents.filter { $0.hasDirectoryPath }
+                                if packs.isEmpty {
+                                    Text("No behavior packs installed")
+                                        .foregroundColor(.leviTextMuted)
+                                        .frame(maxWidth: .infinity, alignment: .center)
+                                        .padding(.vertical, 10)
+                                } else {
+                                    ForEach(packs, id: \.self) { pack in
+                                        HStack {
+                                            Image(systemName: "puzzlepiece")
+                                                .foregroundColor(.leviWarningOrange)
+                                                .font(.title2)
+                                            VStack(alignment: .leading) {
+                                                Text(pack.lastPathComponent)
+                                                    .font(.headline)
+                                                    .foregroundColor(.leviTextPrimary)
+                                                Text("Behavior Pack")
+                                                    .font(.caption)
+                                                    .foregroundColor(.leviTextMuted)
+                                            }
+                                            Spacer()
+                                        }
+                                        .padding(.vertical, 4)
                                     }
-                                    Spacer()
                                 }
-                                .padding(.vertical, 4)
+                            } else {
+                                Text("No behavior packs installed")
+                                    .foregroundColor(.leviTextMuted)
+                                    .frame(maxWidth: .infinity, alignment: .center)
+                                    .padding(.vertical, 10)
                             }
                         }
                     }
-                }
 
-                Section(header: Text("Import Content")) {
-                    Button(action: { showingWorldImporter = true }) {
-                        Label("Import World (.mcworld)", systemImage: "square.and.arrow.down.on.square")
-                            .foregroundColor(.cyan)
+                    Section(header: Text("RESOURCE PACKS (.MCPACK)").font(.caption).foregroundColor(.leviTextMuted)) {
+                        if let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+                            let packsDir = docs.appendingPathComponent("games/com.mojang/resource_packs", isDirectory: true)
+                            if let contents = try? FileManager.default.contentsOfDirectory(at: packsDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
+                                let packs = contents.filter { $0.hasDirectoryPath }
+                                if packs.isEmpty {
+                                    Text("No resource packs installed")
+                                        .foregroundColor(.leviTextMuted)
+                                        .frame(maxWidth: .infinity, alignment: .center)
+                                        .padding(.vertical, 10)
+                                } else {
+                                    ForEach(packs, id: \.self) { pack in
+                                        HStack {
+                                            Image(systemName: "paintpalette")
+                                                .foregroundColor(.purple)
+                                                .font(.title2)
+                                            VStack(alignment: .leading) {
+                                                Text(pack.lastPathComponent)
+                                                    .font(.headline)
+                                                    .foregroundColor(.leviTextPrimary)
+                                                Text("Resource Pack")
+                                                    .font(.caption)
+                                                    .foregroundColor(.leviTextMuted)
+                                            }
+                                            Spacer()
+                                        }
+                                        .padding(.vertical, 4)
+                                    }
+                                }
+                            } else {
+                                Text("No resource packs installed")
+                                    .foregroundColor(.leviTextMuted)
+                                    .frame(maxWidth: .infinity, alignment: .center)
+                                    .padding(.vertical, 10)
+                            }
+                        }
                     }
-                    Button(action: { showingPackImporter = true }) {
-                        Label("Import Behavior Pack (.mcpack)", systemImage: "puzzlepiece.extension")
-                            .foregroundColor(.orange)
-                    }
-                    Button(action: { showingAddonImporter = true }) {
-                        Label("Import Addon (.mcaddon)", systemImage: "doc.badge.plus")
-                            .foregroundColor(.purple)
-                    }
-                    Button(action: { showingDylibImporter = true }) {
-                        Label("Import Mod (.dylib)", systemImage: "shippingbox")
-                            .foregroundColor(.green)
+
+                    Section(header: Text("IMPORT CONTENT").font(.caption).foregroundColor(.leviTextMuted)) {
+                        Button(action: { showingWorldImporter = true; SoundManager.shared.play(.click) }) {
+                            Label("Import World (.mcworld)", systemImage: "square.and.arrow.down.on.square")
+                                .foregroundColor(.leviGreenPrimary)
+                        }
+                        Button(action: { showingPackImporter = true; SoundManager.shared.play(.click) }) {
+                            Label("Import Behavior Pack (.mcpack)", systemImage: "puzzlepiece.extension")
+                                .foregroundColor(.leviWarningOrange)
+                        }
+                        Button(action: { showingAddonImporter = true; SoundManager.shared.play(.click) }) {
+                            Label("Import Addon (.mcaddon)", systemImage: "doc.badge.plus")
+                                .foregroundColor(.purple)
+                        }
+                        Button(action: { showingDylibImporter = true; SoundManager.shared.play(.click) }) {
+                            Label("Import Mod (.dylib)", systemImage: "shippingbox")
+                                .foregroundColor(.leviGreenPrimary)
+                        }
+                        Button(action: { showingFolderPicker = true; SoundManager.shared.play(.click) }) {
+                            Label("Import Existing com.mojang Folder", systemImage: "folder.badge.plus")
+                                .foregroundColor(.leviGreenSecondary)
+                        }
                     }
                 }
+                .scrollContentBackground(.hidden)
             }
             .navigationTitle("Worlds & Packs")
             .fileImporter(isPresented: $showingWorldImporter, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
@@ -433,6 +768,9 @@ struct ContentManagerView: View {
             .fileImporter(isPresented: $showingDylibImporter, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
                 handleImport(result: result, types: ["dylib"])
             }
+            .fileImporter(isPresented: $showingFolderPicker, allowedContentTypes: [.folder], allowsMultipleSelection: false) { result in
+                handleFolderImport(result: result)
+            }
         }
     }
 
@@ -445,12 +783,30 @@ struct ContentManagerView: View {
                 let ext = url.pathExtension.lowercased()
                 if types.contains(ext) {
                     appState.importContent(from: [url])
+                    SoundManager.shared.play(.success)
                 } else {
                     appState.statusMessage = "Wrong file type. Expected: \(types.joined(separator: ", "))"
+                    SoundManager.shared.play(.error)
                 }
             }
         case .failure(let error):
             appState.statusMessage = "Import failed: \(error.localizedDescription)"
+            SoundManager.shared.play(.error)
+        }
+    }
+
+    private func handleFolderImport(result: Result<[URL], Error>) {
+        switch result {
+        case .success(let urls):
+            guard let url = urls.first else { return }
+            if url.startAccessingSecurityScopedResource() {
+                defer { url.stopAccessingSecurityScopedResource() }
+                appState.importMojangFolder(from: url)
+                SoundManager.shared.play(.success)
+            }
+        case .failure(let error):
+            appState.statusMessage = "Folder import failed: \(error.localizedDescription)"
+            SoundManager.shared.play(.error)
         }
     }
 }
@@ -459,54 +815,80 @@ struct ContentManagerView: View {
 struct SettingsView: View {
     @EnvironmentObject var appState: AppState
     @State private var showingFileImporter = false
+    @State private var showingOnboarding = false
 
     var body: some View {
         NavigationView {
-            Form {
-                Section(header: Text(".p12 Signing Certificate (LiveContainer Execution)")) {
-                    if let cert = appState.p12Info {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Common Name: \(cert.commonName)")
-                                .font(.headline)
-                            Text("Team ID: \(cert.teamId)")
-                                .font(.subheadline)
-                            Text("Expires: \(cert.expirationDate, formatter: dateFormatter)")
-                                .font(.caption)
-                                .foregroundColor(.green)
+            ZStack {
+                Color.leviBackgroundPrimary.ignoresSafeArea()
+                Form {
+                    Section(header: Text(".P12 SIGNING CERTIFICATE (LiveContainer Execution)").font(.caption).foregroundColor(.leviTextMuted)) {
+                        if let cert = appState.p12Info {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Common Name: \(cert.commonName)")
+                                    .font(.headline)
+                                    .foregroundColor(.leviTextPrimary)
+                                Text("Team ID: \(cert.teamId)")
+                                    .font(.subheadline)
+                                    .foregroundColor(.leviTextSecondary)
+                                Text("Expires: \(cert.expirationDate, formatter: dateFormatter)")
+                                    .font(.caption)
+                                    .foregroundColor(.leviGreenPrimary)
+                            }
+                            Button("Remove Certificate") {
+                                appState.p12Info = nil
+                                appState.p12Data = nil
+                                SoundManager.shared.play(.click)
+                            }
+                            .foregroundColor(.leviErrorRed)
+                        } else {
+                            Button("Import .p12 Certificate File") {
+                                showingFileImporter = true
+                                SoundManager.shared.play(.click)
+                            }
+                            .foregroundColor(.leviGreenPrimary)
+                            SecureField("Certificate Password", text: $appState.p12Password)
+                                .leviTextField()
                         }
-                        Button("Remove Certificate") {
-                            appState.p12Info = nil
-                            appState.p12Data = nil
-                        }
-                        .foregroundColor(.red)
-                    } else {
-                        Button("Import .p12 Certificate File") {
-                            showingFileImporter = true
-                        }
-                        SecureField("Certificate Password", text: $appState.p12Password)
                     }
-                }
 
-                Section(header: Text("Launcher Information")) {
-                    HStack {
-                        Text("LeviLauncher Version")
-                        Spacer()
-                        Text("1.0.0-iOS")
-                            .foregroundColor(.gray)
+                    Section(header: Text("UI SOUND EFFECTS").font(.caption).foregroundColor(.leviTextMuted)) {
+                        Toggle("Enable Sound Effects", isOn: $appState.soundEnabled)
+                            .tint(.leviGreenPrimary)
+                            .foregroundColor(.leviTextPrimary)
                     }
-                    HStack {
-                        Text("Reference Engine")
-                        Spacer()
-                        Text("LiteLDev/LeviLauncher-Android")
-                            .foregroundColor(.gray)
-                    }
-                }
 
-                Section(header: Text("Credits")) {
-                    Text("Powered by LiteLDev LeviLauncher, ipatool, and LiveContainer.")
-                        .font(.caption)
-                        .foregroundColor(.gray)
+                    Section(header: Text("ONBOARDING").font(.caption).foregroundColor(.leviTextMuted)) {
+                        Button("Re-run Setup Guide") {
+                            showingOnboarding = true
+                            SoundManager.shared.play(.click)
+                        }
+                        .foregroundColor(.leviGreenPrimary)
+                    }
+
+                    Section(header: Text("LAUNCHER INFORMATION").font(.caption).foregroundColor(.leviTextMuted)) {
+                        HStack {
+                            Text("LeviLauncher Version")
+                            Spacer()
+                            Text("1.0.0-iOS")
+                                .foregroundColor(.leviTextMuted)
+                        }
+                        HStack {
+                            Text("Reference Engine")
+                            Spacer()
+                            Text("LiteLDev/LeviLauncher-Android")
+                                .foregroundColor(.leviTextMuted)
+                        }
+                    }
+
+                    Section(header: Text("CREDITS").font(.caption).foregroundColor(.leviTextMuted)) {
+                        Text("Powered by LiteLDev LeviLauncher, ipatool, and LiveContainer.")
+                            .font(.caption)
+                            .foregroundColor(.leviTextMuted)
+                    }
                 }
+                .scrollContentBackground(.hidden)
+                .background(Color.leviBackgroundPrimary)
             }
             .navigationTitle("Settings")
             .fileImporter(isPresented: $showingFileImporter, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
@@ -518,11 +900,16 @@ struct SettingsView: View {
                         if let data = try? Data(contentsOf: url) {
                             appState.p12Data = data
                             appState.p12Info = P12CertificateInfo(commonName: url.lastPathComponent, teamId: "ABC123XYZ", expirationDate: Date().addingTimeInterval(365*86400), importedAt: Date())
+                            SoundManager.shared.play(.success)
                         }
                     }
                 case .failure(let error):
                     print("Error importing .p12: \(error.localizedDescription)")
+                    SoundManager.shared.play(.error)
                 }
+            }
+            .sheet(isPresented: $showingOnboarding) {
+                OnboardingView(onComplete: { showingOnboarding = false })
             }
         }
     }
