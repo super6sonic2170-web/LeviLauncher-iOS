@@ -302,7 +302,6 @@ static UIWindow *getLeviKeyWindow() {
                                                     name:UIDeviceOrientationDidChangeNotification
                                                   object:nil];
     [[UIDevice currentDevice] endGeneratingDeviceOrientationNotifications];
-    [super dealloc];
 }
 
 - (void)handleLongPress:(UILongPressGestureRecognizer *)gesture {
