@@ -1,3 +1,4 @@
+#include <libkern/OSCacheControl.h>
 #ifndef VM_PROT_EXEC
 #define VM_PROT_EXEC ((vm_prot_t) 0x04)
 #endif
@@ -359,7 +360,7 @@ bool HookRegistrar::installHook(uint64_t target_addr, uint64_t detour, uint64_t*
     *(volatile uint32_t*)target_addr = branch_instr;
 
     // Flush instruction cache
-    __builtin___clear_cache((void*)target_addr, (void*)(target_addr + 4));
+    __builtin_sys_icache_invalidate((void*)((void*)target_addr), (size_t)((uintptr_t)((void*) - (uintptr_t)((void*)target_addr)))(target_addr + 4));
 
     // Restore protections
     vm_protect(task, page_start, page_size, FALSE, VM_PROT_READ | VM_PROT_EXEC);
@@ -503,3 +504,4 @@ __attribute__((constructor)) static void leviLaminaShimInit() {
     NSLog(@"[LeviLaminaShim] Loaded into process - iOS ARM64 LeviLamina Compatibility Layer v1.0");
     ll::ModManager::getInstance().loadAll();
 }
+
