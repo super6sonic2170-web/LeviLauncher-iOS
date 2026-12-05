@@ -29,28 +29,26 @@ jobs:
           -install_name @executable_path/Frameworks/LeviModMenu.dylib
 
         # 2. LeviLaminaShim.dylib (Lamina compatibility shim)
-        clang++ \
-          -target arm64-apple-ios15.0 \
-          -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
-          -miphoneos-version-min=15.0 \
-          -dynamiclib -std=c++17 -fobjc-arc \
-          -IDylib -IDylib/SDK \
-          -o build/Payload/LeviLauncher.app/Frameworks/LeviLaminaShim.dylib \
-          Dylib/Shim/LeviLaminaShim.mm \
-          -framework Foundation -framework UIKit \
-          -install_name @executable_path/Frameworks/LeviLaminaShim.dylib
+        clang++ -target arm64-apple-ios15.0 \
+        -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
+        -miphoneos-version-min=15.0 \
+        -dynamiclib -std=c++17 -fobjc-arc \
+        -IDylib -IDylib/LeviLaminaShim/include \
+        -install_name @executable_path/Frameworks/LeviLaminaShim.dylib \
+        -framework Foundation -framework UIKit -framework JavaScriptCore -framework CoreGraphics \
+        $(find Dylib/LeviLaminaShim/src -name "*.mm" -o -name "*.cpp") \
+        -o build/Payload/LeviLauncher.app/Frameworks/LeviLaminaShim.dylib
 
         # 3. TaCZBridge.dylib (TaCZ integration bridge)
-        clang++ \
-          -target arm64-apple-ios15.0 \
-          -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
-          -miphoneos-version-min=15.0 \
-          -dynamiclib -std=c++17 -fobjc-arc \
-          -IDylib -IDylib/SDK \
-          -o build/Payload/LeviLauncher.app/Frameworks/TaCZBridge.dylib \
-          Dylib/Bridge/TaCZBridge.mm \
-          -framework Foundation -framework UIKit \
-          -install_name @executable_path/Frameworks/TaCZBridge.dylib
+        clang++ -target arm64-apple-ios15.0 \
+        -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
+        -miphoneos-version-min=15.0 \
+        -dynamiclib -std=c++17 -fobjc-arc \
+        -IDylib -IDylib/LeviLaminaShim/include -IDylib/TaCZBridge/include \
+        -install_name @executable_path/Frameworks/TaCZBridge.dylib \
+        -framework Foundation -framework UIKit -framework QuartzCore -framework CoreGraphics \
+        $(find Dylib/TaCZBridge/src -name "*.mm" -o -name "*.cpp") \
+        -o build/Payload/LeviLauncher.app/Frameworks/TaCZBridge.dylib
 
     - name: Generate App Icon
       run: |
