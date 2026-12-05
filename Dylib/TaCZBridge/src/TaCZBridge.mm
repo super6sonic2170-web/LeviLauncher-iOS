@@ -16,6 +16,8 @@
 #include <functional>
 #include <mutex>
 #include <filesystem>
+#include <fstream>
+#include <sstream>
 
 namespace tacz {
 
