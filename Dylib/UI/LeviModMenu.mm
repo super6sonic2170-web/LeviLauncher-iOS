@@ -254,7 +254,7 @@ static UIWindow *getLeviKeyWindow() {
             [defaults synchronize];
 
             // Haptic feedback on drop
-            UIImpactFeedbackGenerator *generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackGeneratorStyleLight];
+            UIImpactFeedbackGenerator *generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
             [generator impactOccurred];
             break;
         }
@@ -266,7 +266,7 @@ static UIWindow *getLeviKeyWindow() {
 - (void)handleLongPress:(UILongPressGestureRecognizer *)gesture {
     if (gesture.state == UIGestureRecognizerStateBegan) {
         // Haptic feedback
-        UIImpactFeedbackGenerator *generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackGeneratorStyleMedium];
+        UIImpactFeedbackGenerator *generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
         [generator impactOccurred];
 
         // Visual feedback - pulse animation
@@ -308,7 +308,7 @@ static UIWindow *getLeviKeyWindow() {
     }
 
     // Haptic feedback
-    UIImpactFeedbackGenerator *generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:self.isMenuOpen ? UIImpactFeedbackGeneratorStyleMedium : UIImpactFeedbackGeneratorStyleLight];
+    UIImpactFeedbackGenerator *generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:self.isMenuOpen ? UIImpactFeedbackStyleMedium : UIImpactFeedbackStyleLight];
     [generator impactOccurred];
 
     [self.moduleTableView reloadData];
@@ -414,7 +414,7 @@ static UIWindow *getLeviKeyWindow() {
         [[NSUserDefaults standardUserDefaults] synchronize];
 
         // Haptic feedback
-        UIImpactFeedbackGenerator *generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:sender.on ? UIImpactFeedbackGeneratorStyleMedium : UIImpactFeedbackGeneratorStyleLight];
+        UIImpactFeedbackGenerator *generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:sender.on ? UIImpactFeedbackStyleMedium : UIImpactFeedbackStyleLight];
         [generator impactOccurred];
     }
 }
