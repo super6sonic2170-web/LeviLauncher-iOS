@@ -123,13 +123,13 @@ class MachOPatcher {
         let cmdSize = 24 + ((nameLen + 7) / 8) * 8 // aligned to 8 bytes
 
         var data = Data()
-        data.append(UInt32(LC_LOAD_DYLIB).littleEndianBytes)
-        data.append(UInt32(cmdSize).littleEndianBytes)
-        data.append(UInt32(24).littleEndianBytes) // name offset (sizeof lc + dylib struct = 24)
-        data.append(UInt32(0).littleEndianBytes)  // timestamp
-        data.append(UInt32(1).littleEndianBytes)  // current_version
-        data.append(UInt32(1).littleEndianBytes)  // compatibility_version
-        data.append(nameData)
+        data.append(contentsOf: UInt32(LC_LOAD_DYLIB).littleEndianBytes)
+        data.append(contentsOf: UInt32(cmdSize).littleEndianBytes)
+        data.append(contentsOf: UInt32(24).littleEndianBytes) // name offset (sizeof lc + dylib struct = 24)
+        data.append(contentsOf: UInt32(0).littleEndianBytes)  // timestamp
+        data.append(contentsOf: UInt32(1).littleEndianBytes)  // current_version
+        data.append(contentsOf: UInt32(1).littleEndianBytes)  // compatibility_version
+        data.append(contentsOf: nameData)
         data.append(0) // null terminator
         // pad to 8-byte alignment
         while data.count % 8 != 0 { data.append(0) }
@@ -152,12 +152,5 @@ enum MachOError: Error, LocalizedError {
 extension UInt32 {
     var littleEndianBytes: [UInt8] {
         [UInt8(self & 0xFF), UInt8((self >> 8) & 0xFF), UInt8((self >> 16) & 0xFF), UInt8((self >> 24) & 0xFF)]
-    }
-}
-
-// MARK: - Data extension
-extension Data {
-    mutating func append(_ value: UInt32) {
-        append(contentsOf: value.littleEndianBytes)
     }
 }
