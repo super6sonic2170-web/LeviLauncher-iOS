@@ -10,7 +10,7 @@ jobs:
     - name: Install Python for Icon Generation
       run: |
         brew install python@3.11
-        python3 -m pip install pillow
+        python3 -m pip install --break-system-packages pillow
 
     - name: Compile Built-in Dylibs
       run: |
