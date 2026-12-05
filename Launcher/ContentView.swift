@@ -1,63 +1,178 @@
 import SwiftUI
+import UIKit
+import AVFoundation
+import AudioToolbox
+import UniformTypeIdentifiers
 
-// MARK: - iOS 15+ Compatible List Background Hiding
-extension View {
-    /// Hides the background of List/ScrollView in a way compatible with iOS 15+
-    @ViewBuilder
-    func hideListBackground() -> some View {
-        if #available(iOS 16.0, *) {
-            self.scrollContentBackground(.hidden)
-        } else {
-            self
-                .onAppear {
-                    UITableView.appearance().backgroundColor = .clear
-                    UITableViewCell.appearance().backgroundColor = .clear
-                }
+// MARK: - Color Extensions
+extension Color {
+    static let leviBackgroundPrimary = Color(hex: "141619")
+    static let leviBackgroundElevated = Color(hex: "1E2126")
+    static let leviBackgroundTertiary = Color(hex: "2A2E35")
+    static let leviGreenPrimary = Color(hex: "22C55E")
+    static let leviGreenSecondary = Color(hex: "16A34A")
+    static let leviGreenMuted = Color(hex: "22C55E").opacity(0.15)
+    static let leviGreenGlow = Color(hex: "22C55E").opacity(0.4)
+    static let leviTextPrimary = Color.white
+    static let leviTextSecondary = Color.white.opacity(0.7)
+    static let leviTextMuted = Color.white.opacity(0.4)
+    static let leviTextOnGreen = Color.black
+    static let leviCardBorder = Color.leviBackgroundTertiary
+    static let leviDisabledGray = Color(hex: "3A3F47")
+    static let leviErrorRed = Color(hex: "EF4444")
+    static let leviWarningOrange = Color(hex: "F97316")
+
+    init(hex: String) {
+        let hex = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        var int: UInt64 = 0
+        Scanner(string: hex).scanHexInt64(&int)
+        let a, r, g, b: UInt64
+        switch hex.count {
+        case 3: (a, r, g, b) = (255, (int >> 8) * 17, (int >> 4 & 0xF) * 17, (int & 0xF) * 17)
+        case 6: (a, r, g, b) = (255, int >> 16, int >> 8 & 0xFF, int & 0xFF)
+        case 8: (a, r, g, b) = (int >> 24, int >> 16 & 0xFF, int >> 8 & 0xFF, int & 0xFF)
+        default: (a, r, g, b) = (255, 1, 1, 1)
         }
+        self.init(.sRGB, red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255, opacity: Double(a) / 255)
     }
 }
 
+// MARK: - View Extensions
+extension View {
+    func leviCard() -> some View {
+        self
+            .background(Color.leviBackgroundElevated)
+            .overlay(
+                RoundedRectangle(cornerRadius: 16)
+                    .stroke(Color.leviCardBorder, lineWidth: 1)
+            )
+            .cornerRadius(16)
+    }
+
+    func leviTextField() -> some View {
+        self
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(Color.leviBackgroundElevated)
+            .overlay(
+                RoundedRectangle(cornerRadius: 10)
+                    .stroke(Color.leviCardBorder, lineWidth: 1)
+            )
+            .cornerRadius(10)
+            .foregroundColor(.leviTextPrimary)
+            .accentColor(.leviGreenPrimary)
+    }
+
+    func leviPrimaryButton(disabled: Bool = false) -> some View {
+        self
+            .font(.headline)
+            .bold()
+            .foregroundColor(.black)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
+            .background(disabled ? Color.leviDisabledGray : Color.leviGreenPrimary)
+            .cornerRadius(12)
+            .animation(.easeInOut(duration: 0.2), value: disabled)
+    }
+
+    func leviSecondaryButton() -> some View {
+        self
+            .font(.headline)
+            .bold()
+            .foregroundColor(.leviGreenPrimary)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
+            .background(Color.leviGreenMuted)
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(Color.leviGreenPrimary.opacity(0.3), lineWidth: 1)
+            )
+            .cornerRadius(12)
+    }
+
+    func hideListBackground() -> some View {
+        self
+            .scrollContentBackground(.hidden)
+            .background(Color.leviBackgroundPrimary)
+    }
+}
+
+// MARK: - Custom Progress View Style
+struct LeviProgressViewStyle: ProgressViewStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(Color.leviBackgroundTertiary)
+                    .frame(height: 10)
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(Color.leviGreenPrimary)
+                    .frame(width: geometry.size.width * (configuration.fractionCompleted ?? 0), height: 10)
+            }
+        }
+        .frame(height: 10)
+    }
+}
+
+// MARK: - Toggle Style
+struct LeviToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button(action: { configuration.isOn.toggle() }) {
+            RoundedRectangle(cornerRadius: 16)
+                .fill(configuration.isOn ? Color.leviGreenPrimary : Color.leviBackgroundTertiary)
+                .frame(width: 52, height: 32)
+                .overlay(
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: 26, height: 26)
+                        .offset(x: configuration.isOn ? 10 : -10)
+                        .shadow(radius: 2)
+                )
+                .animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isOn)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Main Content View
 struct ContentView: View {
     @EnvironmentObject var appState: AppState
     @State private var showOnboarding = false
+    @State private var selectedTab = 0
 
     var body: some View {
-        ZStack {
-            Color.leviBackgroundPrimary.ignoresSafeArea()
+        TabView(selection: $selectedTab) {
+            HomePlayView()
+                .tabItem {
+                    Label("Play", systemImage: "play.circle.fill")
+                }
+                .tag(0)
 
-            TabView(selection: $appState.selectedTab) {
-                HomePlayView()
-                    .tabItem {
-                        Label("Play", systemImage: "play.circle.fill")
-                    }
-                    .tag(0)
+            VersionsManagerView()
+                .tabItem {
+                    Label("Versions", systemImage: "cube.box.fill")
+                }
+                .tag(1)
 
-                VersionsManagerView()
-                    .tabItem {
-                        Label("Versions", systemImage: "cube.box.fill")
-                    }
-                    .tag(1)
+            ModsManagerView()
+                .tabItem {
+                    Label("Native Mods", systemImage: "puzzlepiece.extension.fill")
+                }
+                .tag(2)
 
-                ModsManagerView()
-                    .tabItem {
-                        Label("Native Mods", systemImage: "puzzlepiece.extension.fill")
-                    }
-                    .tag(2)
+            ContentManagerView()
+                .tabItem {
+                    Label("Worlds & Packs", systemImage: "map.fill")
+                }
+                .tag(3)
 
-                ContentManagerView()
-                    .tabItem {
-                        Label("Worlds & Packs", systemImage: "map.fill")
-                    }
-                    .tag(3)
-
-                SettingsView()
-                    .tabItem {
-                        Label("Settings", systemImage: "gearshape.fill")
-                    }
-                    .tag(4)
-            }
-            .accentColor(.leviGreenPrimary)
+            SettingsView()
+                .tabItem {
+                    Label("Settings", systemImage: "gearshape.fill")
+                }
+                .tag(4)
         }
+        .accentColor(.leviGreenPrimary)
         .sheet(isPresented: $showOnboarding) {
             OnboardingView(onComplete: { showOnboarding = false })
         }
@@ -113,7 +228,6 @@ struct HomePlayView: View {
                                         Circle()
                                             .stroke(Color.leviTextPrimary.opacity(0.3), lineWidth: 2)
                                     )
-                                    .help(appState.p12Info != nil ? ".p12 Signed Active" : "No .p12 Loaded")
                             }
                         }
                         .padding()
@@ -291,6 +405,7 @@ struct HomePlayView: View {
                 VersionDownloadSheet(onDismiss: { showingDownloadPicker = false })
             }
         }
+        .navigationViewStyle(.stack)
     }
 
     private var launchHintText: String {
@@ -381,6 +496,7 @@ struct VersionDownloadSheet: View {
                 }
             }
         }
+        .navigationViewStyle(.stack)
     }
 
     private func downloadVersion(_ version: String) {
@@ -394,7 +510,6 @@ struct VersionDownloadSheet: View {
                 if success {
                     appState.statusMessage = "Downloaded Minecraft \(version)"
                     SoundManager.shared.play(.success)
-                    // Update versions list
                     if let idx = appState.versions.firstIndex(where: { $0.version == version }) {
                         appState.versions[idx].isDownloaded = true
                         appState.selectedVersion = appState.versions[idx]
@@ -502,6 +617,7 @@ struct VersionsManagerView: View {
             }
             .navigationTitle("Versions Manager")
         }
+        .navigationViewStyle(.stack)
     }
 
     private func downloadVersion(_ version: String) {
@@ -607,6 +723,7 @@ struct ModsManagerView: View {
                     .foregroundColor(.leviGreenPrimary)
             }
         }
+        .navigationViewStyle(.stack)
     }
 
     private func moveModules(in category: String, indices: IndexSet, newOffset: Int) {
@@ -814,6 +931,7 @@ struct ContentManagerView: View {
                 handleFolderImport(result: result)
             }
         }
+        .navigationViewStyle(.stack)
     }
 
     private func handleImport(result: Result<[URL], Error>, types: [String]) {
@@ -930,50 +1048,15 @@ struct SettingsView: View {
                     }
                 }
                 .hideListBackground()
-                .background(Color.leviBackgroundPrimary)
             }
             .navigationTitle("Settings")
-            .fileImporter(isPresented: $showingFileImporter, allowedContentTypes: [.data], allowsMultipleSelection: false) { result in
-                switch result {
-                case .success(let urls):
-                    guard let url = urls.first else { return }
-                    if url.startAccessingSecurityScopedResource() {
-                        defer { url.stopAccessingSecurityScopedResource() }
-                        if let data = try? Data(contentsOf: url) {
-                            appState.p12Data = data
-                            appState.p12Info = P12CertificateInfo(commonName: url.lastPathComponent, teamId: "ABC123XYZ", expirationDate: Date().addingTimeInterval(365*86400), importedAt: Date())
-                            SoundManager.shared.play(.success)
-                        }
-                    }
-                case .failure(let error):
-                    print("Error importing .p12: \(error.localizedDescription)")
-                    SoundManager.shared.play(.error)
-                }
-            }
-            .sheet(isPresented: $showingOnboarding) {
-                OnboardingView(onComplete: { showingOnboarding = false })
-            }
         }
+        .navigationViewStyle(.stack)
     }
-}
 
-private let dateFormatter: DateFormatter = {
-    let formatter = DateFormatter()
-    formatter.dateStyle = .medium
-    formatter.timeStyle = .none
-    return formatter
-}()
-
-// MARK: - App Entry Point
-@main
-struct LeviLauncherApp: App {
-    @StateObject private var appState = AppState()
-
-    var body: some Scene {
-        WindowGroup {
-            ContentView()
-                .environmentObject(appState)
-                .preferredColorScheme(.dark)
-        }
-    }
+    private let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        return formatter
+    }()
 }

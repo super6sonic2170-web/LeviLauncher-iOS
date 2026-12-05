@@ -59,6 +59,13 @@ static UIWindow *getLeviKeyWindow() {
     [super viewDidLoad];
     self.view.userInteractionEnabled = NO;
 
+    // Listen for orientation changes to clamp floating button position
+    [[UIDevice currentDevice] beginGeneratingDeviceOrientationNotifications];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(deviceOrientationDidChange:)
+                                                 name:UIDeviceOrientationDidChangeNotification
+                                               object:nil];
+
     // Load saved HUD position from NSUserDefaults
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
     self.hudX = [defaults floatForKey:@"levi_mod_hud_x"];
@@ -236,31 +243,66 @@ static UIWindow *getLeviKeyWindow() {
             [gesture setTranslation:CGPointZero inView:keyWindow];
             break;
         case UIGestureRecognizerStateEnded: {
-            // Constrain to screen bounds (with margin)
-            CGFloat margin = 28.0f;
-            CGFloat maxX = UIScreen.mainScreen.bounds.size.width - margin;
-            CGFloat maxY = UIScreen.mainScreen.bounds.size.height - margin;
-            CGFloat minX = margin;
-            CGFloat minY = margin;
-
-            self.hudX = MAX(minX, MIN(maxX, gesture.view.center.x));
-            self.hudY = MAX(minY, MIN(maxY, gesture.view.center.y));
-            gesture.view.center = CGPointMake(self.hudX, self.hudY);
-
-            // Save HUD position to NSUserDefaults
-            NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-            [defaults setFloat:self.hudX forKey:@"levi_mod_hud_x"];
-            [defaults setFloat:self.hudY forKey:@"levi_mod_hud_y"];
-            [defaults synchronize];
-
-            // Haptic feedback on drop
-            UIImpactFeedbackGenerator *generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
-            [generator impactOccurred];
+            [self clampButtonPosition];
             break;
         }
         default:
             break;
     }
+}
+
+- (void)clampButtonPosition {
+    UIWindow *keyWindow = getLeviKeyWindow();
+    if (!keyWindow) return;
+
+    // Constrain to screen bounds (with margin for rounded button)
+    CGFloat margin = 28.0f;
+    CGFloat screenWidth = UIScreen.mainScreen.bounds.size.width;
+    CGFloat screenHeight = UIScreen.mainScreen.bounds.size.height;
+    CGFloat maxX = screenWidth - margin;
+    CGFloat maxY = screenHeight - margin;
+    CGFloat minX = margin;
+    CGFloat minY = margin;
+
+    self.hudX = MAX(minX, MIN(maxX, self.floatingButton.center.x));
+    self.hudY = MAX(minY, MIN(maxY, self.floatingButton.center.y));
+    self.floatingButton.center = CGPointMake(self.hudX, self.hudY);
+
+    // Save HUD position to NSUserDefaults
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    [defaults setFloat:self.hudX forKey:@"levi_mod_hud_x"];
+    [defaults setFloat:self.hudY forKey:@"levi_mod_hud_y"];
+    [defaults synchronize];
+
+    // Haptic feedback on drop
+    UIImpactFeedbackGenerator *generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
+    [generator impactOccurred];
+}
+
+- (void)deviceOrientationDidChange:(NSNotification *)notification {
+    // Re-clamp floating button position after rotation
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self clampButtonPosition];
+
+        // Also re-center the menu container if open
+        if (self.isMenuOpen && self.menuContainerView) {
+            CGFloat menuWidth = 320;
+            CGFloat menuHeight = 520;
+            CGFloat screenWidth = UIScreen.mainScreen.bounds.size.width;
+            CGFloat screenHeight = UIScreen.mainScreen.bounds.size.height;
+            CGFloat menuX = (screenWidth - menuWidth) / 2.0f;
+            CGFloat menuY = (screenHeight - menuHeight) / 2.0f;
+            self.menuContainerView.frame = CGRectMake(menuX, menuY, menuWidth, menuHeight);
+        }
+    });
+}
+
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self
+                                                    name:UIDeviceOrientationDidChangeNotification
+                                                  object:nil];
+    [[UIDevice currentDevice] endGeneratingDeviceOrientationNotifications];
+    [super dealloc];
 }
 
 - (void)handleLongPress:(UILongPressGestureRecognizer *)gesture {

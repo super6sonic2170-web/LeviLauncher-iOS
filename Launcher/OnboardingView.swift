@@ -127,6 +127,7 @@ struct OnboardingView: View {
             }
             .navigationBarHidden(true)
         }
+        .navigationViewStyle(.stack)
     }
 
     private var canProceed: Bool {
