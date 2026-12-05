@@ -607,22 +607,23 @@ struct ModsManagerView: View {
                     .foregroundColor(.leviGreenPrimary)
             }
         }
-
-        private func moveModules(in category: String, indices: IndexSet, newOffset: Int) {
-            var allModules = appState.modules
-            var categoryModules = allModules.filter { $0.category == category }
-            categoryModules.move(fromOffsets: indices, toOffset: newOffset)
-
-            var index = 0
-            for (i, mod) in allModules.enumerated() {
-                if mod.category == category {
-                    allModules[i].loadOrder = categoryModules[index].loadOrder
-                    index += 1
-                }
-            }
-            appState.modules = allModules
-        }
     }
+
+    private func moveModules(in category: String, indices: IndexSet, newOffset: Int) {
+        var allModules = appState.modules
+        var categoryModules = allModules.filter { $0.category == category }
+        categoryModules.move(fromOffsets: indices, toOffset: newOffset)
+
+        var index = 0
+        for (i, mod) in allModules.enumerated() {
+            if mod.category == category {
+                allModules[i].loadOrder = categoryModules[index].loadOrder
+                index += 1
+            }
+        }
+        appState.modules = allModules
+    }
+}
 
 // MARK: - Module Row Helper View
 struct ModuleRow: View {
