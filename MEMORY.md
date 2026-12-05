@@ -1,0 +1,1 @@
+- [MiniZip Rewrite](minizip-rewrite.md) — MiniZip.swift rewritten to pure Swift+zlib
