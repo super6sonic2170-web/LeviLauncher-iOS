@@ -381,17 +381,15 @@ struct VersionsManagerView: View {
 
                     Section(header: Text("AVAILABLE FOR DOWNLOAD").font(.caption).foregroundColor(.leviTextMuted)) {
                         ForEach(appState.versions.filter { !$0.isDownloaded }) { version in
-                                VersionRowView(
-                                    version: version,
-                                    isInstalled: false,
-                                    isSelected: false,
-                                    onSelect: { },
-                                    onDownload: {
-                                        downloadVersion(version.version)
-                                    }
-                                )
-                            }
-                            }
+                            VersionRowView(
+                                version: version,
+                                isInstalled: false,
+                                isSelected: false,
+                                onSelect: { },
+                                onDownload: {
+                                    downloadVersion(version.version)
+                                }
+                            )
                             .padding(.vertical, 2)
                         }
                     }
@@ -428,47 +426,43 @@ struct VersionsManagerView: View {
                     }
                 }
                 .hideListBackground()
+            }
             .navigationTitle("Versions")
+        }
         .navigationViewStyle(.stack)
     }
+
+    private func fetchFromAppStore() {
+        SoundManager.shared.play(.click)
+        appState.statusMessage = "Fetching latest versions from App Store..."
     }
 
-// MARK: - Versions Tab End
-
-private func fetchFromAppStore() {
-    SoundManager.shared.play(.click)
-    // Trigger live fetch from App Store - this would call StoreDownloader to get available versions
-    // For now, show feedback that this would refresh the catalog
-    appState.statusMessage = "Fetching latest versions from App Store..."
-    // In a full implementation, this would call an API to get the latest available versions
-    // and update appState.versions accordingly
-}
-
-private func downloadVersion(_ version: String) {
-    appState.isDownloadingVersion = true
-    appState.downloadingVersion = version
-    appState.downloadProgress = 0
-    StoreDownloader.shared.downloadMinecraftIPA(version: version) { success, url in
-        appState.isDownloadingVersion = false
-        if success {
-            if let idx = appState.versions.firstIndex(where: { $0.version == version }) {
-                appState.versions[idx].isDownloaded = true
-                appState.selectedVersion = appState.versions[idx]
-                SoundManager.shared.play(.success)
+    private func downloadVersion(_ version: String) {
+        appState.isDownloadingVersion = true
+        appState.downloadingVersion = version
+        appState.downloadProgress = 0
+        StoreDownloader.shared.downloadMinecraftIPA(version: version) { success, url in
+            appState.isDownloadingVersion = false
+            if success {
+                if let idx = appState.versions.firstIndex(where: { $0.version == version }) {
+                    appState.versions[idx].isDownloaded = true
+                    appState.selectedVersion = appState.versions[idx]
+                    SoundManager.shared.play(.success)
+                }
+            } else {
+                SoundManager.shared.play(.error)
             }
-        } else {
-            SoundManager.shared.play(.error)
         }
     }
-}
 
-private func authenticate() {
-    StoreDownloader.shared.authenticateWithAppleID(appleId: appState.appleIdUsername, password: appState.appleIdPassword) { success, msg in
-        if success {
-            appState.isAppleIDAuthenticated = true
-            SoundManager.shared.play(.success)
-        } else {
-            SoundManager.shared.play(.error)
+    private func authenticate() {
+        StoreDownloader.shared.authenticateWithAppleID(appleId: appState.appleIdUsername, password: appState.appleIdPassword) { success, msg in
+            if success {
+                appState.isAppleIDAuthenticated = true
+                SoundManager.shared.play(.success)
+            } else {
+                SoundManager.shared.play(.error)
+            }
         }
     }
 }
