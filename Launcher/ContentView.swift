@@ -805,7 +805,7 @@ struct ContentManagerView: View {
             .navigationTitle("Worlds & Packs")
             .fileImporter(isPresented: $showingFolderPicker, allowedContentTypes: [.folder], allowsMultipleSelection: false) { result in
                 if case .success(let url) = result {
-                    appState.importContent(from: [url])
+                    appState.importContent(from: url)
                 }
             }
         }
