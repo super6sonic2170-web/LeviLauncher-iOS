@@ -408,42 +408,6 @@ struct ModCardRow: View {
     }
 }
 
-// Misc Row - matches Android's misc card rows
-struct MiscRow: View {
-    let title: String
-    let subtitle: String = ""
-    let icon: String
-    let color: Color
-
-    var body: some View {
-        Button(action: {}) {
-            HStack(spacing: 14) {
-                Image(systemName: icon)
-                    .leviIconChip(color: color)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.subheadline.bold())
-                        .foregroundColor(.leviTextPrimary)
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundColor(.leviTextMuted)
-                }
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.caption2)
-                    .foregroundColor(.leviTextMuted)
-            }
-            .padding(.horizontal, 16)
-            .frame(height: 52)
-        }
-        .buttonStyle(.plain)
-        .contentShape(Rectangle())
-    }
-}
-
 // Instance Selector Sheet
 struct InstanceSelectorSheet: View {
     @EnvironmentObject var appState: AppState
@@ -466,18 +430,22 @@ struct InstanceSelectorSheet: View {
                                     Image(systemName: "cube.fill")
                                         .leviIconChip(color: .leviGreenPrimary)
 
+                                    let versionName = version.displayName
+                                    let versionDetail = "Version: \(version.version) · \(version.type.rawValue.capitalized)"
+                                    let isSelected = appState.selectedVersion?.id == version.id
+
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(version.displayName)
+                                        Text(versionName)
                                             .font(.subheadline.bold())
                                             .foregroundColor(.leviTextPrimary)
-                                        Text("Version: \(version.version) · \(version.type.rawValue.capitalized)")
+                                        Text(versionDetail)
                                             .font(.caption)
                                             .foregroundColor(.leviTextMuted)
                                     }
 
                                     Spacer()
 
-                                    if appState.selectedVersion?.id == version.id {
+                                    if isSelected {
                                         Image(systemName: "checkmark.circle.fill")
                                             .foregroundColor(.leviGreenPrimary)
                                     }
