@@ -428,7 +428,6 @@ struct VersionsManagerView: View {
                     }
                 }
                 .hideListBackground()
-            }
             .navigationTitle("Versions")
         }
         .navigationViewStyle(.stack)
