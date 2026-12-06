@@ -321,7 +321,7 @@ struct Step3View: View {
         }
         .fileImporter(isPresented: $showingFolderPicker, allowedContentTypes: [.folder]) { result in
             if case .success(let url) = result {
-                appState.importMojangFolder(from: url)
+                appState.importMinecraftFolder(from: url)
                 isComplete = true
             }
         }
