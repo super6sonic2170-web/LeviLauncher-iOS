@@ -3,134 +3,15 @@ import UIKit
 import AVFoundation
 import AudioToolbox
 import UniformTypeIdentifiers
-
-// MARK: - Color Extensions
-extension Color {
-    static let leviBackgroundPrimary = Color(hex: "141619")
-    static let leviBackgroundElevated = Color(hex: "1E2126")
-    static let leviBackgroundTertiary = Color(hex: "2A2E35")
-    static let leviGreenPrimary = Color(hex: "22C55E")
-    static let leviGreenSecondary = Color(hex: "16A34A")
-    static let leviGreenMuted = Color(hex: "22C55E").opacity(0.15)
-    static let leviGreenGlow = Color(hex: "22C55E").opacity(0.4)
-    static let leviTextPrimary = Color.white
-    static let leviTextSecondary = Color.white.opacity(0.7)
-    static let leviTextMuted = Color.white.opacity(0.4)
-    static let leviTextOnGreen = Color.black
-    static let leviCardBorder = Color.leviBackgroundTertiary
-    static let leviDisabledGray = Color(hex: "3A3F47")
-    static let leviErrorRed = Color(hex: "EF4444")
-    static let leviWarningOrange = Color(hex: "F97316")
-
-    init(hex: String) {
-        let hex = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
-        var int: UInt64 = 0
-        Scanner(string: hex).scanHexInt64(&int)
-        let a, r, g, b: UInt64
-        switch hex.count {
-        case 3: (a, r, g, b) = (255, (int >> 8) * 17, (int >> 4 & 0xF) * 17, (int & 0xF) * 17)
-        case 6: (a, r, g, b) = (255, int >> 16, int >> 8 & 0xFF, int & 0xFF)
-        case 8: (a, r, g, b) = (int >> 24, int >> 16 & 0xFF, int >> 8 & 0xFF, int & 0xFF)
-        default: (a, r, g, b) = (255, 1, 1, 1)
-        }
-        self.init(.sRGB, red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255, opacity: Double(a) / 255)
-    }
-}
-
-// MARK: - View Extensions
 extension View {
-    func leviCard() -> some View {
-        self
-            .background(Color.leviBackgroundElevated)
-            .overlay(
-                RoundedRectangle(cornerRadius: 16)
-                    .stroke(Color.leviCardBorder, lineWidth: 1)
-            )
-            .cornerRadius(16)
-    }
-
-    func leviTextField() -> some View {
-        self
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(Color.leviBackgroundElevated)
-            .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(Color.leviCardBorder, lineWidth: 1)
-            )
-            .cornerRadius(10)
-            .foregroundColor(.leviTextPrimary)
-            .accentColor(.leviGreenPrimary)
-    }
-
-    func leviPrimaryButton(disabled: Bool = false) -> some View {
-        self
-            .font(.headline)
-            .bold()
-            .foregroundColor(.black)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
-            .background(disabled ? Color.leviDisabledGray : Color.leviGreenPrimary)
-            .cornerRadius(12)
-            .animation(.easeInOut(duration: 0.2), value: disabled)
-    }
-
-    func leviSecondaryButton() -> some View {
-        self
-            .font(.headline)
-            .bold()
-            .foregroundColor(.leviGreenPrimary)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
-            .background(Color.leviGreenMuted)
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.leviGreenPrimary.opacity(0.3), lineWidth: 1)
-            )
-            .cornerRadius(12)
-    }
-
+    @ViewBuilder
     func hideListBackground() -> some View {
-        self
-            .scrollContentBackground(.hidden)
-            .background(Color.leviBackgroundPrimary)
-    }
-}
-
-// MARK: - Custom Progress View Style
-struct LeviProgressViewStyle: ProgressViewStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(Color.leviBackgroundTertiary)
-                    .frame(height: 10)
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(Color.leviGreenPrimary)
-                    .frame(width: geometry.size.width * (configuration.fractionCompleted ?? 0), height: 10)
-            }
+        if #available(iOS 16.0, *) {
+            self.scrollContentBackground(.hidden)
+                .background(Color.leviBackgroundPrimary)
+        } else {
+            self.background(Color.leviBackgroundPrimary)
         }
-        .frame(height: 10)
-    }
-}
-
-// MARK: - Toggle Style
-struct LeviToggleStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Button(action: { configuration.isOn.toggle() }) {
-            RoundedRectangle(cornerRadius: 16)
-                .fill(configuration.isOn ? Color.leviGreenPrimary : Color.leviBackgroundTertiary)
-                .frame(width: 52, height: 32)
-                .overlay(
-                    Circle()
-                        .fill(Color.white)
-                        .frame(width: 26, height: 26)
-                        .offset(x: configuration.isOn ? 10 : -10)
-                        .shadow(radius: 2)
-                )
-                .animation(.spring(response: 0.3, dampingFraction: 0.7), value: configuration.isOn)
-        }
-        .buttonStyle(.plain)
     }
 }
 
