@@ -470,7 +470,6 @@ struct VersionsManagerView: View {
             }
         }
     }
-}
 
 // MARK: - Native Mods Manager (Android-Style with Expandable Configs)
 struct ModsManagerView: View {
