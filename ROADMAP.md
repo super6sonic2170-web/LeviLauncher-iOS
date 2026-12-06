@@ -1,51 +1,70 @@
 # LeviLauncher iOS — Development Roadmap
 
-A living roadmap for **LeviLauncher iOS**, tracking upcoming features, new native/ported mods, shader compatibility, and long-term ecosystem plans.
+A living roadmap for **LeviLauncher iOS**, tracking critical bug fixes, end-to-end mod execution milestones, Bedrock/Java shader loaders, and long-term ecosystem goals.
 
 ---
 
-## Phase 1: Core Stability & Quality of Life (Short-Term)
+## Phase 1: Critical Bug Fixes & Successful Mod Execution (Top Priority)
+- [ ] **End-to-End Mod Injection & Execution Verification**
+  - Auto-sign every injected `.dylib` (`LeviModMenu`, `LeviLaminaShim`, `TaCZBridge`) with the active `.p12` certificate so iOS `dyld` loads them without code-signature crashes.
+  - Verify `LeviModMenu.dylib` floating overlay and HUD modules render reliably over `minecraftpe` in both portrait and landscape on iPad.
+  - Validate ARM64 memory pattern scanning and JIT (`StikDebug` / SideStore JIT) execution for `LeviLaminaShim` and `TaCZBridge` on latest Bedrock versions.
+- [ ] **Stability & UI Bug Fixes**
+  - Fix any remaining edge cases in `.ipa` / folder importing, `options.txt` key-value syncing, and background download progress reporting.
+  - Add a **Safe Launch / Vanilla Fallback** toggle to boot Minecraft cleanly without dylibs if a newly added mod causes a crash.
+- [ ] **Crash Log & Runtime Console Viewer**
+  - Built-in log viewer capturing `dyld`, `LeviLaminaShim`, `TaCZBridge`, and `LiveContainerRunner` stdout/stderr with a one-tap **Copy Crash Report** button.
+
+---
+
+## Phase 2: Shader Loaders (Bedrock & Java-Ported Pipelines)
+- [ ] **Bedrock Shader Loader (Minecraft Hynis-Style RenderDragon Pipeline)**
+  - Direct `.mcpack` / RenderDragon `.material.bin` shader loader supporting custom skies, water reflections, shadows, and PBR/LabPBR packs without manual file replacement.
+  - Pre-launch shader compatibility checker that automatically toggles required graphics flags in `options.txt` and warns about unsupported GPU/Metal features.
+- [ ] **Java-Style Shader Loader (`Iris` / `OptiFine` GLSL-to-Metal Pipeline)**
+  - Parse `shaders.properties` and Java-style shader packs (inspired by **Iris/Oculus**, **LeviMod**, and **Minecraft Rust Horizon iOS**), translating GLSL uniforms/passes for Metal on iOS/iPadOS.
+  - In-game shader settings menu (`LeviModMenu` Shader Options tab) to tweak shadow resolution, bloom, aurora/sky effects, and fog distance live.
+
+---
+
+## Phase 3: Standard Launcher Essentials & Quality of Life
 - [ ] **Auto Minecraft Version Display Updater**
   - Automatically check Apple App Store / iTunes Lookup metadata (`https://apple.com`) on launcher startup.
   - Display a live **"New Update Available"** green badge and version banner on the Home tab whenever Mojang releases a newer Bedrock update.
 - [ ] **Multi-Instance & Profile Manager**
-  - Support isolated `games/com.mojang` profiles (e.g., *PvP / HUD*, *TaCZ Modded*, *PBR Shaders*, *Vanilla Survival*) so switching versions never overwrites worlds or `options.txt`.
+  - Support isolated `games/com.mojang` profiles (e.g., *PvP / HUD*, *TaCZ Modded*, *Shaders*, *Vanilla Survival*) so switching versions never overwrites worlds, servers, or `options.txt`.
 - [ ] **One-Tap `.mcpack` / `.mcaddon` / `.mcworld` Auto-Installer**
-  - Register custom document types in `Info.plist` so tapping any Bedrock pack or world in Safari/Files opens LeviLauncher and installs it automatically.
-- [ ] **Crash Log & Runtime Console Viewer**
-  - Built-in log viewer capturing `LeviLaminaShim`, `TaCZBridge`, and `LiveContainerRunner` stdout/stderr with a one-tap **Copy Crash Report** button.
+  - Register custom document types in `Info.plist` so tapping any Bedrock pack or world in Safari or the iOS Files app opens LeviLauncher and installs it automatically.
+- [ ] **Microsoft / Xbox Live Account & Server Quick-Join**
+  - Preserve Xbox Live authentication tokens across guest app re-signs and support one-tap custom server/port quick-launch cards on the Home tab.
+- [ ] **Screenshot & World Backup Manager**
+  - Built-in gallery for in-game screenshots plus one-tap `.zip` world backup and restore so sideload reinstalls never wipe survival worlds.
 
 ---
 
-## Phase 2: Upcoming & Planned Mods (`LeviLaminaShim` & `TaCZBridge`)
+## Phase 4: Upcoming Mods (`LeviLaminaShim`, `LeviMod` & `Rust Horizon iOS` Ecosystem)
 - [ ] **Timeless and Classics Zero (`TaCZ`) Full Bridge V2**
   - Complete firearm attachment system (scopes, suppressors, extended mags), custom recoil curves, shell ejection, and reload animations for Bedrock.
+- [ ] **Java-to-Bedrock Mod Bridge (`LeviMod` & `Rust Horizon iOS` Compatibility)**
+  - Expand `LeviLaminaShim` with common mod loader hooks, custom item/entity registration, and shared mod catalog support.
 - [ ] **Replay Mod / Camera Path Recorder (`ReplayBridge.dylib`)**
   - Record local gameplay packets and replay camera paths with smooth spline keyframes on iPad.
-- [ ] **WorldEdit / Structure Builder (`WorldEditShim.dylib`)**
-  - Fast brush, fill, copy/paste, and `.schem` / `.mcstructure` clipboard tools for creative building.
-- [ ] **Litematica / Hologram Blueprints (`HoloBuild.dylib`)**
-  - Render translucent ghost block blueprints in-world with layer-by-layer material checklists.
-- [ ] **Minimap & Waypoints HUD (`LeviMap.dylib`)**
-  - Real-time surface/cave minimap, death waypoints, entity radar, and biome indicator inside `LeviModMenu`.
-- [ ] **Sodium / Bedrock FPS & Chunk Optimizer (`LeviBoost.dylib`)**
-  - Entity culling, particle limiter, custom fog/render-distance slider, and reduced input latency for low-end and mid-range iPads.
+- [ ] **WorldEdit & Litematica Hologram Blueprints (`WorldEditShim.dylib` / `HoloBuild.dylib`)**
+  - Fast brush, fill, `.mcstructure` clipboard tools, and translucent ghost block blueprints with layer checklists.
+- [ ] **Minimap, Waypoints & FPS Optimizer (`LeviMap.dylib` / `LeviBoost.dylib`)**
+  - Real-time surface/cave minimap, death waypoints, entity culling, and particle limiter for smooth FPS on iPad.
 - [ ] **Safe Dylib Load-Order & Conflict Manager**
-  - Drag-to-reorder `.dylib` injection priority, toggle individual plugins on/off without deleting them, and auto-detect version mismatches.
+  - Drag-to-reorder `.dylib` injection priority, toggle individual plugins without deleting them, and auto-detect version mismatches.
 
 ---
 
-## Phase 3: Shaders, HUD Customization & Long-Term Ecosystem
-- [ ] **RenderDragon / PBR Shader Compatibility Checker**
-  - Inspect resource packs for PBR/LabPBR/Deferred Technical Preview materials before launch and auto-configure `options.txt` toggles.
-- [ ] **In-Game Mod Menu (`LeviModMenu.dylib`) V2**
-  - Drag-and-drop HUD layout editor (position FPS, CPS, Keystrokes, Coordinates, Ping, and Armor HUD directly on screen) + quick-save presets.
+## Phase 5: Cloud Sync & Long-Term Ecosystem
 - [ ] **LeviLauncher Plus (Optional Supporter / Premium Tier)**
   - Keep all core launching, sideloading, mod injection, and local features **100% free** for everyone.
   - Optional Plus perks for supporters:
     - **Cloud Config & World Backup:** Sync `options.txt`, HUD layouts, and mod profiles across devices.
     - **Custom Accent Themes & Animated Launcher Banners:** Unlock extra UI themes beyond the default Dark Gray & Green palette.
-    - **Curated Modpack Presets:** One-tap verified mod + shader + texture bundles tested for iPad performance.
+    - **Curated Modpack & Shader Presets:** One-tap verified mod + shader bundles tested for iPad performance.
     - **Priority Beta Builds & Supporter Badge.**
 - [ ] **On-Device Certificate Renewal Reminders**
   - Track `.p12` / sideload signing expiration dates and send local iOS notifications before certificates expire.
