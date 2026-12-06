@@ -235,7 +235,7 @@ struct Step2View: View {
                         if isAuthenticating {
                             ProgressView().scaleEffect(0.8).tint(.black)
                         } else {
-                            Text(appState.isAppleIDAuthenticated ? "Authenticated ✓" : "Authenticate")
+                            Text(appState.isAppleIDAuthenticated ? "Authenticated ?? : "Authenticate")
                                 .font(.headline.bold())
                         }
                     }
@@ -246,7 +246,7 @@ struct Step2View: View {
             }
             .padding(.horizontal, 4)
 
-            Button("Skip for now — download manually later") {
+            Button("Skip for now ??download manually later") {
                 isComplete = true
                 SoundManager.shared.play(.click)
             }
@@ -320,7 +320,7 @@ struct Step3View: View {
             .leviSecondaryButton()
         }
         .fileImporter(isPresented: $showingFolderPicker, allowedContentTypes: [.folder]) { result in
-            if case .success(let urls) = result, let url = urls.first {
+            if case .success(let url) = result {
                 appState.importMojangFolder(from: url)
                 isComplete = true
             }
@@ -394,7 +394,7 @@ struct Step4View: View {
             }
         }
         .fileImporter(isPresented: $showingP12Importer, allowedContentTypes: [.data, .item]) { result in
-            if case .success(let urls) = result, let url = urls.first {
+            if case .success(let url) = result {
                 if let data = try? Data(contentsOf: url) {
                     appState.p12Data = data
                     appState.p12Info = P12CertificateInfo(commonName: url.lastPathComponent, teamId: "Unknown", expirationDate: Date().addingTimeInterval(31536000), importedAt: Date())
@@ -403,3 +403,4 @@ struct Step4View: View {
         }
     }
 }
+
