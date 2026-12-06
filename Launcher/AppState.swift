@@ -90,7 +90,7 @@ final class AppState: ObservableObject {
             let parts = trimmed.components(separatedBy: ":")
             if parts.count >= 2 {
                 let key = parts[0].trimmingCharacters(in: .whitespaces)
-                let val = parts[1..-1].joined(separator: ":").trimmingCharacters(in: .whitespaces)
+                let val = parts.dropFirst().joined(separator: ":").trimmingCharacters(in: .whitespaces)
                 loaded[key] = val
             }
         }
