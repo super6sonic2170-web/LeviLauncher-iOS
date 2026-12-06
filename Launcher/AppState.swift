@@ -8,10 +8,22 @@ final class AppState: ObservableObject {
 
     // Version list and selected version
     @Published var versions: [MinecraftVersion] = []
-    @Published var selectedVersion: MinecraftVersion?
+    @Published var selectedVersion: MinecraftVersion? {
+        didSet {
+            if !isInitializing {
+                saveOptions()
+            }
+        }
+    }
 
     // Module list (defined in LiveContainerRunner.swift)
-    @Published var modules: [ModModule] = []
+    @Published var modules: [ModModule] = [] {
+        didSet {
+            if !isInitializing {
+                saveOptions()
+            }
+        }
+    }
 
     // World list (defined in LiveContainerRunner.swift)
     @Published var worlds: [WorldItem] = []
@@ -26,14 +38,26 @@ final class AppState: ObservableObject {
     @Published var p12Password = ""
 
     // Apple ID credentials for store downloading
-    @Published var appleIdUsername = ""
+    @Published var appleIdUsername = "" {
+        didSet {
+            if !isInitializing {
+                saveOptions()
+            }
+        }
+    }
     @Published var appleIdPassword = ""
 
     // Status message for user feedback
     @Published var statusMessage = ""
 
     // Onboarding completion flag
-    @Published var hasCompletedOnboarding = false
+    @Published var hasCompletedOnboarding = false {
+        didSet {
+            if !isInitializing {
+                saveOptions()
+            }
+        }
+    }
 
     // Download state
     @Published var isDownloadingVersion = false
@@ -47,12 +71,20 @@ final class AppState: ObservableObject {
     @Published var hasImportedMinecraft = false
 
     // Sound effects enabled
-    @Published var soundEnabled = true
+    @Published var soundEnabled = true {
+        didSet {
+            if !isInitializing {
+                saveOptions()
+            }
+        }
+    }
 
     // MARK: - Options Manager
     @Published var options: [String: String] = [:] {
         didSet {
-            saveOptionsToFile()
+            if !isInitializing {
+                saveOptionsToFile()
+            }
         }
     }
 
@@ -62,6 +94,8 @@ final class AppState: ObservableObject {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(optionsFileName)
     }
 
+    private var isInitializing = true
+
     // MARK: - Initialization
 
     init() {
@@ -69,6 +103,7 @@ final class AppState: ObservableObject {
         loadBuiltInVersions()
         loadBuiltInModules()
         checkOnboardingStatus()
+        isInitializing = false
     }
 
     // MARK: - Options Persistence (options.txt)
@@ -94,17 +129,112 @@ final class AppState: ObservableObject {
                 loaded[key] = val
             }
         }
+
+        // Restore from loaded options
         options = loaded
+
+        // Restore selectedVersion
+        if let versionStr = loaded["selectedVersion"],
+           let version = versions.first(where: { $0.version == versionStr }) {
+            selectedVersion = version
+        }
+
+        // Restore module states from options.txt (format: mod.<identifier>.enabled)
+        for i in modules.indices {
+            let enabledKey = "mod.\(modules[i].identifier).enabled"
+            if let enabledStr = loaded[enabledKey] {
+                modules[i].isEnabled = (enabledStr == "true")
+            }
+            // Restore all mod config values
+            for (key, val) in loaded where key.hasPrefix("mod.\(modules[i].identifier).") {
+                options[key] = val
+            }
+        }
+
+        // Restore soundEnabled
+        if let soundStr = loaded["game.sound_enabled"] {
+            soundEnabled = (soundStr == "true")
+        }
+
+        // Restore hasCompletedOnboarding
+        if let onboardingStr = loaded["game.onboarding_completed"] {
+            hasCompletedOnboarding = (onboardingStr == "true")
+        }
+
+        // Restore appleIdUsername
+        if let username = loaded["appleId.username"] {
+            appleIdUsername = username
+        }
+
+        // Sync all modules to UserDefaults
+        syncAllModulesToUserDefaults()
+    }
+
+    func saveOptions() {
+        saveOptionsToFile()
+        saveToUserDefaults()
+        saveToMinecraftOptionsTxt()
     }
 
     func saveOptionsToFile() {
         let url = optionsFileURL
         var lines: [String] = ["# LeviLauncher Options & Mod Configs", "# Auto-generated - do not edit manually while running", ""]
-        for (key, val) in options.sorted(by: { $0.key < $1.key }) {
-            lines.append("\(key):\(val)")
+
+        // Save core settings
+        if let selected = selectedVersion {
+            lines.append("selectedVersion:\(selected.version)")
         }
+        lines.append("game.sound_enabled:\(soundEnabled ? "true" : "false")")
+        lines.append("game.onboarding_completed:\(hasCompletedOnboarding ? "true" : "false")")
+        lines.append("appleId.username:\(appleIdUsername)")
+
+        // Save all mod states and configs
+        for mod in modules {
+            lines.append("mod.\(mod.identifier).enabled:\(mod.isEnabled ? "true" : "false")")
+        }
+
+        // Save all options (mod configs, etc.)
+        for (key, val) in options.sorted(by: { $0.key < $1.key }) {
+            // Skip keys already saved above
+            if !key.hasPrefix("mod.") || !key.hasSuffix(".enabled") {
+                lines.append("\(key):\(val)")
+            }
+        }
+
         let content = lines.joined(separator: "\n")
         try? content.write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    func saveToUserDefaults() {
+        let defaults = UserDefaults.standard
+        defaults.set(soundEnabled, forKey: "game.sound_enabled")
+        defaults.set(hasCompletedOnboarding, forKey: "game.onboarding_completed")
+        defaults.set(appleIdUsername, forKey: "appleId.username")
+        if let selected = selectedVersion {
+            defaults.set(selected.version, forKey: "selectedVersion")
+        }
+        for mod in modules {
+            defaults.set(mod.isEnabled, forKey: "levi_mod_\(mod.identifier)")
+        }
+        defaults.synchronize()
+    }
+
+    func saveToMinecraftOptionsTxt() {
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let mcOptionsURL = docs.appendingPathComponent("games/com.mojang/minecraftpe/options.txt")
+        try? FileManager.default.createDirectory(at: mcOptionsURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+
+        var lines: [String] = ["# Minecraft Bedrock Options (synced from LeviLauncher)"]
+        // Write sound setting
+        lines.append("sound_enabled:\(soundEnabled ? "true" : "false")")
+        // Write all mod configs that Minecraft might read
+        for (key, val) in options {
+            if key.hasPrefix("mod.") {
+                lines.append("\(key):\(val)")
+            }
+        }
+        let content = lines.joined(separator: "\n")
+        try? content.write(to: mcOptionsURL, atomically: true, encoding: .utf8)
     }
 
     private func setInitialDefaultOptions() {
@@ -174,7 +304,7 @@ final class AppState: ObservableObject {
     }
 
     private func loadBuiltInModules() {
-        // Built-in dylibs
+        // Built-in dylibs - renamed TaCZBridge description
         let builtInDylibs: [ModModule] = [
             ModModule(identifier: "LeviModMenu",
                      name: "LeviModMenu",
@@ -193,10 +323,10 @@ final class AppState: ObservableObject {
                      loadOrder: 1,
                      filePath: ""),
             ModModule(identifier: "TaCZBridge",
-                     name: "TaCZBridge",
+                     name: "Timeless and Classics Zero (TaCZ)",
                      version: "1.0.0",
                      author: "LeviLauncher Team",
-                     description: "Bridge for TaCZ (The Aether Combat Zone) integration",
+                     description: "High-detail 3D firearms, attachments, reload animations & ballistic mechanics for Bedrock",
                      isEnabled: false,
                      loadOrder: 2,
                      filePath: ""),
@@ -584,7 +714,8 @@ final class AppState: ObservableObject {
         try FileManager.default.copyItem(at: url, to: destURL)
     }
 
-    func importMojangFolder(from url: URL) {
+    /// Import a Minecraft app folder or com.mojang data folder
+    func importMinecraftFolder(from url: URL) {
         guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
             statusMessage = "Failed to access Documents directory"
             return
@@ -596,18 +727,54 @@ final class AppState: ObservableObject {
         }
         defer { url.stopAccessingSecurityScopedResource() }
 
-        let targetDir = docs.appendingPathComponent("games/com.mojang", isDirectory: true)
+        // Check if it's a Minecraft app / Payload folder (contains minecraftpe binary or Info.plist)
+        let contents = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? []
+        let hasMinecraftBinary = contents.contains { $0.lastPathComponent == "minecraftpe" }
+        let hasInfoPlist = contents.contains { $0.lastPathComponent == "Info.plist" }
+        let hasComMojang = contents.contains { $0.lastPathComponent == "com.mojang" }
+        let hasMinecraftWorlds = contents.contains { $0.lastPathComponent == "minecraftWorlds" }
+        let hasResourcePacks = contents.contains { $0.lastPathComponent == "resource_packs" }
+        let hasBehaviorPacks = contents.contains { $0.lastPathComponent == "behavior_packs" }
+        let hasOptionsTxt = contents.contains { $0.lastPathComponent == "options.txt" }
 
-        do {
-            if FileManager.default.fileExists(atPath: targetDir.path) {
-                try FileManager.default.removeItem(at: targetDir)
+        if hasMinecraftBinary || hasInfoPlist {
+            // It's a Minecraft app folder - copy to GuestApps/minecraftpe.app/
+            let guestAppsDir = docs.appendingPathComponent("GuestApps", isDirectory: true)
+            let targetAppDir = guestAppsDir.appendingPathComponent("minecraftpe.app", isDirectory: true)
+            try? FileManager.default.removeItem(at: targetAppDir)
+            try? FileManager.default.createDirectory(at: guestAppsDir, withIntermediateDirectories: true)
+
+            do {
+                try FileManager.default.copyItem(at: url, to: targetAppDir)
+                statusMessage = "Successfully imported Minecraft app to GuestApps/minecraftpe.app"
+                hasImportedMinecraft = true
+
+                // Mark the first version as downloaded and select it
+                if let idx = versions.firstIndex(where: { !$0.isDownloaded }) {
+                    versions[idx].isDownloaded = true
+                    versions[idx].installPath = targetAppDir.path
+                    selectedVersion = versions[idx]
+                }
+            } catch {
+                statusMessage = "Failed to import Minecraft app: \(error.localizedDescription)"
             }
-            try FileManager.default.copyItem(at: url, to: targetDir)
-            statusMessage = "Successfully imported com.mojang folder"
-            hasImportedMinecraft = true
-            refreshWorlds()
-        } catch {
-            statusMessage = "Failed to import folder: \(error.localizedDescription)"
+        } else if hasComMojang || hasMinecraftWorlds || hasResourcePacks || hasBehaviorPacks || hasOptionsTxt {
+            // It's a com.mojang / Minecraft data folder
+            let targetDir = docs.appendingPathComponent("games/com.mojang", isDirectory: true)
+
+            do {
+                if FileManager.default.fileExists(atPath: targetDir.path) {
+                    try FileManager.default.removeItem(at: targetDir)
+                }
+                try FileManager.default.copyItem(at: url, to: targetDir)
+                statusMessage = "Successfully imported com.mojang folder with worlds, packs, and options.txt"
+                hasImportedMinecraft = true
+                refreshWorlds()
+            } catch {
+                statusMessage = "Failed to import folder: \(error.localizedDescription)"
+            }
+        } else {
+            statusMessage = "Selected folder doesn't appear to be a valid Minecraft app or data folder"
         }
     }
 
