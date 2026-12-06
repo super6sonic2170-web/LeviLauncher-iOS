@@ -216,7 +216,7 @@ struct HomePlayView: View {
 
                             let enabledMods = appState.modules.filter { $0.isEnabled }
                             if enabledMods.isEmpty {
-                                Text("No mods enabled — tap \"Manage All\" to enable mods")
+                                Text("No mods enabled ??tap \"Manage All\" to enable mods")
                                     .font(.subheadline)
                                     .foregroundColor(.leviTextMuted)
                                     .frame(maxWidth: .infinity, alignment: .center)
@@ -405,7 +405,7 @@ struct VersionsManagerView: View {
                                 .leviTextField()
 
                             Button(action: authenticate) {
-                                Text(appState.isAppleIDAuthenticated ? "Authenticated ✓" : "Authenticate with Apple ID")
+                                Text(appState.isAppleIDAuthenticated ? "Authenticated ?? : "Authenticate with Apple ID")
                                     .frame(maxWidth: .infinity)
                             }
                             .leviPrimaryButton(disabled: appState.isAppleIDAuthenticated)
@@ -815,3 +815,4 @@ struct VersionDownloadSheet: View {
         Text("Integrated into Versions Tab")
     }
 }
+
