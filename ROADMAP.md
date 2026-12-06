@@ -22,7 +22,7 @@ A living roadmap for **LeviLauncher iOS**, tracking critical bug fixes, end-to-e
   - Direct `.mcpack` / RenderDragon `.material.bin` shader loader supporting custom skies, water reflections, shadows, and PBR/LabPBR packs without manual file replacement.
   - Pre-launch shader compatibility checker that automatically toggles required graphics flags in `options.txt` and warns about unsupported GPU/Metal features.
 - [ ] **Java-Style Shader Loader (`Iris` / `OptiFine` GLSL-to-Metal Pipeline)**
-  - Parse `shaders.properties` and Java-style shader packs (inspired by **Iris/Oculus**, **LeviMod**, and **Minecraft Rust Horizon iOS**), translating GLSL uniforms/passes for Metal on iOS/iPadOS.
+  - Parse `shaders.properties` and Java-style shader packs (inspired by **Iris/Oculus**, **LeviMod**, and **[Horizon Pocket Edition (iOS)](https://github.com/shopifygav222/horizon-pocket-edition-ios)**), translating GLSL uniforms/passes for Metal on iOS/iPadOS.
   - In-game shader settings menu (`LeviModMenu` Shader Options tab) to tweak shadow resolution, bloom, aurora/sky effects, and fog distance live.
 
 ---
@@ -42,11 +42,11 @@ A living roadmap for **LeviLauncher iOS**, tracking critical bug fixes, end-to-e
 
 ---
 
-## Phase 4: Upcoming Mods (`LeviLaminaShim`, `LeviMod` & `Rust Horizon iOS` Ecosystem)
+## Phase 4: Upcoming Mods (`LeviLaminaShim`, `LeviMod` & `Horizon PE iOS` Ecosystem)
 - [ ] **Timeless and Classics Zero (`TaCZ`) Full Bridge V2**
   - Complete firearm attachment system (scopes, suppressors, extended mags), custom recoil curves, shell ejection, and reload animations for Bedrock.
-- [ ] **Java-to-Bedrock Mod Bridge (`LeviMod` & `Rust Horizon iOS` Compatibility)**
-  - Expand `LeviLaminaShim` with common mod loader hooks, custom item/entity registration, and shared mod catalog support.
+- [ ] **Java-to-Bedrock Mod Bridge (`LeviMod` & `Horizon PE iOS` Compatibility)**
+  - Expand `LeviLaminaShim` with common mod loader hooks, custom item/entity registration, and shared mod catalog patterns inspired by **[Horizon Pocket Edition (iOS)](https://github.com/shopifygav222/horizon-pocket-edition-ios)**.
 - [ ] **Replay Mod / Camera Path Recorder (`ReplayBridge.dylib`)**
   - Record local gameplay packets and replay camera paths with smooth spline keyframes on iPad.
 - [ ] **WorldEdit & Litematica Hologram Blueprints (`WorldEditShim.dylib` / `HoloBuild.dylib`)**
@@ -68,3 +68,8 @@ A living roadmap for **LeviLauncher iOS**, tracking critical bug fixes, end-to-e
     - **Priority Beta Builds & Supporter Badge.**
 - [ ] **On-Device Certificate Renewal Reminders**
   - Track `.p12` / sideload signing expiration dates and send local iOS notifications before certificates expire.
+
+---
+
+## References & Inspiration
+- **[Horizon Pocket Edition (iOS)](https://github.com/shopifygav222/horizon-pocket-edition-ios)** — Reference for iOS touch controls (Control Hub, Bridge button), Iris/OptiFine shader pack pipelines, and native iOS mod packaging workflows.
