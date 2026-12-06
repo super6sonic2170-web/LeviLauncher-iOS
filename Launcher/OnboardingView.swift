@@ -235,7 +235,7 @@ struct Step2View: View {
                         if isAuthenticating {
                             ProgressView().scaleEffect(0.8).tint(.black)
                         } else {
-                            Text(appState.isAppleIDAuthenticated ? "Authenticated ?? : "Authenticate")
+                            Text(appState.isAppleIDAuthenticated ? "Authenticated" : "Authenticate")
                                 .font(.headline.bold())
                         }
                     }
