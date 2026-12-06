@@ -429,8 +429,8 @@ struct VersionsManagerView: View {
                 }
                 .hideListBackground()
             .navigationTitle("Versions")
-        }
         .navigationViewStyle(.stack)
+    }
     }
 
 // MARK: - Versions Tab End
@@ -815,5 +815,6 @@ struct VersionDownloadSheet: View {
         Text("Integrated into Versions Tab")
     }
 }
+
 
 
