@@ -431,7 +431,7 @@ struct InstanceSelectorSheet: View {
                                         .leviIconChip(color: .leviGreenPrimary)
 
                                     let versionName = version.displayName
-                                    let versionDetail = "Version: \(version.version) · \(version.type.rawValue.capitalized)"
+                                    let versionDetail = "Version: \(version.version) - \(version.releaseDate)"
                                     let isSelected = appState.selectedVersion?.id == version.id
 
                                     VStack(alignment: .leading, spacing: 2) {
@@ -499,5 +499,6 @@ private struct PresentationDetentsModifier: ViewModifier {
         }
     }
 }
+
 
 
