@@ -805,7 +805,7 @@ struct ContentManagerView: View {
             .navigationTitle("Worlds & Packs")
             .fileImporter(isPresented: $showingFolderPicker, allowedContentTypes: [.folder], allowsMultipleSelection: false) { result in
                 if case .success(let url) = result {
-                    appState.importContent(from: [url])
+                    appState.importContent(from: url)
                 }
             }
         }
@@ -1185,7 +1185,7 @@ struct ImportPackageView: View {
             }
             .fileImporter(isPresented: $showingFolderPicker, allowedContentTypes: [.folder]) { result in
                 if case .success(let url) = result {
-                    appState.importContent(from: [url])
+                    appState.importContent(from: url)
                     statusMessage = "Successfully imported!"
                     SoundManager.shared.play(.success)
                 }
@@ -1360,7 +1360,7 @@ struct ExternalModLoaderView: View {
             }
             .fileImporter(isPresented: $showingFolderPicker, allowedContentTypes: [.folder]) { result in
                 if case .success(let url) = result {
-                    appState.importContent(from: [url])
+                    appState.importContent(from: url)
                     statusMessage = "Successfully imported .dylib module(s)!"
                     SoundManager.shared.play(.success)
                 }
