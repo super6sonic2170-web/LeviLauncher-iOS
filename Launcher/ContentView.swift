@@ -432,7 +432,6 @@ struct VersionsManagerView: View {
         }
         .navigationViewStyle(.stack)
     }
-}
 
 // MARK: - Versions Tab End
 
