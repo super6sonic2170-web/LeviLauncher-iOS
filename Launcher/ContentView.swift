@@ -685,7 +685,7 @@ struct ModCard: View {
         case "toggle_sprint": return "figure.run"
         default: return "puzzlepiece.fill"
         }
-                appState.importContent(from: url)
+    }
 
     private func modColor(for identifier: String) -> Color {
         switch identifier {
