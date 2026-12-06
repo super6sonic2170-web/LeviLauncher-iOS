@@ -49,18 +49,117 @@ final class AppState: ObservableObject {
     // Sound effects enabled
     @Published var soundEnabled = true
 
+    // MARK: - Options Manager
+    @Published var options: [String: String] = [:] {
+        didSet {
+            saveOptionsToFile()
+        }
+    }
+
+    private let optionsFileName = "options.txt"
+
+    private var optionsFileURL: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(optionsFileName)
+    }
+
     // MARK: - Initialization
 
     init() {
+        loadOptionsFromFile()
         loadBuiltInVersions()
         loadBuiltInModules()
         checkOnboardingStatus()
+    }
+
+    // MARK: - Options Persistence (options.txt)
+
+    func loadOptionsFromFile() {
+        let url = optionsFileURL
+        guard let data = try? Data(contentsOf: url),
+              let content = String(data: data, encoding: .utf8) else {
+            // Initialize default options if file doesn't exist
+            setInitialDefaultOptions()
+            return
+        }
+
+        var loaded: [String: String] = [:]
+        let lines = content.components(separatedBy: .newlines)
+        for line in lines {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.isEmpty || trimmed.hasPrefix("#") { continue }
+            let parts = trimmed.components(separatedBy: ":")
+            if parts.count >= 2 {
+                let key = parts[0].trimmingCharacters(in: .whitespaces)
+                let val = parts[1..-1].joined(separator: ":").trimmingCharacters(in: .whitespaces)
+                loaded[key] = val
+            }
+        }
+        options = loaded
+    }
+
+    func saveOptionsToFile() {
+        let url = optionsFileURL
+        var lines: [String] = ["# LeviLauncher Options & Mod Configs", "# Auto-generated - do not edit manually while running", ""]
+        for (key, val) in options.sorted(by: { $0.key < $1.key }) {
+            lines.append("\(key):\(val)")
+        }
+        let content = lines.joined(separator: "\n")
+        try? content.write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    private func setInitialDefaultOptions() {
+        var defaults: [String: String] = [
+            "game.sound_enabled": "true",
+            "game.auto_login": "false"
+        ]
+        // Default configs for all 22 mods
+        let defaultModConfigs: [String: [String: String]] = [
+            "motion_blur": ["blur_amount": "50", "enabled": "false"],
+            "zoom_module": ["zoom_fov": "30", "keybind": "C", "enabled": "false"],
+            "custom_crosshair": ["size": "16", "color": "#00FF00", "enabled": "false"],
+            "hit_color": ["red": "255", "green": "0", "blue": "0", "enabled": "false"],
+            "no_hurt_cam": ["enabled": "false"],
+            "freelook": ["smooth": "true", "enabled": "false"],
+            "fps_counter": ["scale": "100", "background": "true", "enabled": "false"],
+            "cps_counter": ["show_right": "false", "enabled": "false"],
+            "keystrokes_hud": ["show_mouse": "true", "enabled": "false"],
+            "combo_counter": ["reset_time": "2", "enabled": "false"],
+            "clock": ["format_24h": "false", "enabled": "false"],
+            "server_ip": ["show_port": "true", "enabled": "false"],
+            "fullbright": ["enabled": "false"],
+            "armor_hud": ["vertical": "false", "enabled": "false"],
+            "potion_hud": ["timers": "true", "enabled": "false"],
+            "coordinates_hud": ["show_nether": "true", "enabled": "false"],
+            "ping_counter": ["text_mode": "false", "enabled": "false"],
+            "auto_gg": ["message": "GG all!", "enabled": "false"],
+            "toggle_sprint": ["fly_boost": "false", "enabled": "false"],
+            "player_list": ["show_health": "true", "show_gamemode": "true", "enabled": "false"],
+            "chat_colors": ["enabled": "false"]
+        ]
+        for (modId, configs) in defaultModConfigs {
+            for (k, v) in configs {
+                defaults["mod.\(modId).\(k)"] = v
+            }
+        }
+        options = defaults
     }
 
     // MARK: - Built-in Data
 
     private func loadBuiltInVersions() {
         versions = [
+            MinecraftVersion(version: "1.26.52", displayName: "Minecraft 1.26.52", releaseDate: "Aug 2026", isDownloaded: false, installPath: nil),
+            MinecraftVersion(version: "1.26.40", displayName: "Minecraft 1.26.40", releaseDate: "Jul 2026", isDownloaded: false, installPath: nil),
+            MinecraftVersion(version: "1.26.20", displayName: "Minecraft 1.26.20", releaseDate: "Jun 2026", isDownloaded: false, installPath: nil),
+            MinecraftVersion(version: "1.26.0", displayName: "Minecraft 1.26.0 (2026 Preview)", releaseDate: "Jul 2026", isDownloaded: false, installPath: nil),
+            MinecraftVersion(version: "1.21.132", displayName: "Minecraft 1.21.132", releaseDate: "Jul 2025", isDownloaded: false, installPath: nil),
+            MinecraftVersion(version: "1.21.120", displayName: "Minecraft 1.21.120", releaseDate: "Jun 2025", isDownloaded: false, installPath: nil),
+            MinecraftVersion(version: "1.21.100", displayName: "Minecraft 1.21.100", releaseDate: "May 2025", isDownloaded: false, installPath: nil),
+            MinecraftVersion(version: "1.21.80", displayName: "Minecraft 1.21.80", releaseDate: "Apr 2025", isDownloaded: false, installPath: nil),
+            MinecraftVersion(version: "1.21.70", displayName: "Minecraft 1.21.70", releaseDate: "Mar 2025", isDownloaded: false, installPath: nil),
+            MinecraftVersion(version: "1.21.60", displayName: "Minecraft 1.21.60", releaseDate: "Feb 2025", isDownloaded: false, installPath: nil),
+            MinecraftVersion(version: "1.21.51", displayName: "Minecraft 1.21.51", releaseDate: "Jan 2025", isDownloaded: false, installPath: nil),
+            MinecraftVersion(version: "1.21.50", displayName: "Minecraft 1.21.50", releaseDate: "Dec 2024", isDownloaded: false, installPath: nil),
             MinecraftVersion(version: "1.21.44", displayName: "Minecraft 1.21.44", releaseDate: "Nov 2024", isDownloaded: false, installPath: nil),
             MinecraftVersion(version: "1.21.43", displayName: "Minecraft 1.21.43", releaseDate: "Oct 2024", isDownloaded: false, installPath: nil),
             MinecraftVersion(version: "1.21.42", displayName: "Minecraft 1.21.42", releaseDate: "Oct 2024", isDownloaded: false, installPath: nil),
@@ -256,6 +355,22 @@ final class AppState: ObservableObject {
                      description: "Toggles sprint instead of holding",
                      isEnabled: false,
                      loadOrder: 28,
+                     filePath: ""),
+            ModModule(identifier: "player_list",
+                     name: "Player List",
+                     version: "1.0.0",
+                     author: "LeviLauncher",
+                     description: "Enhanced player list with health and gamemode",
+                     isEnabled: false,
+                     loadOrder: 29,
+                     filePath: ""),
+            ModModule(identifier: "chat_colors",
+                     name: "Chat Colors",
+                     version: "1.0.0",
+                     author: "LeviLauncher",
+                     description: "Colorized chat messages and formatting",
+                     isEnabled: false,
+                     loadOrder: 30,
                      filePath: ""),
         ]
 
@@ -583,5 +698,28 @@ final class AppState: ObservableObject {
         defaults.set(false, forKey: "levi_onboarding_completed")
         defaults.synchronize()
         hasCompletedOnboarding = false
+    }
+
+    // MARK: - Content Count Properties (for Home Dashboard)
+
+    var resourcePackCount: Int {
+        guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return 0 }
+        let resourcePacksDir = docs.appendingPathComponent("games/com.mojang/resource_packs", isDirectory: true)
+        guard let contents = try? FileManager.default.contentsOfDirectory(at: resourcePacksDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) else { return 0 }
+        return contents.filter { $0.hasDirectoryPath }.count
+    }
+
+    var behaviorPackCount: Int {
+        guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return 0 }
+        let behaviorPacksDir = docs.appendingPathComponent("games/com.mojang/behavior_packs", isDirectory: true)
+        guard let contents = try? FileManager.default.contentsOfDirectory(at: behaviorPacksDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) else { return 0 }
+        return contents.filter { $0.hasDirectoryPath }.count
+    }
+
+    var skinPackCount: Int {
+        guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return 0 }
+        let skinPacksDir = docs.appendingPathComponent("games/com.mojang/skin_packs", isDirectory: true)
+        guard let contents = try? FileManager.default.contentsOfDirectory(at: skinPacksDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) else { return 0 }
+        return contents.filter { $0.hasDirectoryPath }.count
     }
 }

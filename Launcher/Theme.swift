@@ -144,6 +144,44 @@ extension View {
         self
             .toggleStyle(LeviToggleStyle())
     }
+
+    /// Applies LeviLauncher inner card styling (for nesting)
+    func leviCardInner(cornerRadius: CGFloat = 12) -> some View {
+        self
+            .background(Color.leviBackgroundPrimary)
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .stroke(Color.leviBackgroundTertiary, lineWidth: 1)
+            )
+            .cornerRadius(cornerRadius)
+    }
+
+    /// Applies LeviLauncher row background styling
+    func leviRowBackground() -> some View {
+        self
+            .background(Color.leviCardBackground)
+            .cornerRadius(8)
+    }
+
+    /// Applies LeviLauncher tag styling
+    func leviTag(accent: Bool = false) -> some View {
+        self
+            .font(.caption.bold())
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(accent ? Color.leviGreenMuted : Color.leviBackgroundTertiary))
+            .foregroundColor(accent ? Color.leviGreenPrimary : Color.leviTextSecondary)
+    }
+
+    /// Applies LeviLauncher icon chip styling
+    func leviIconChip(color: Color = .leviGreenPrimary) -> some View {
+        self
+            .font(.system(size: 14, weight: .bold))
+            .foregroundColor(color)
+            .frame(width: 32, height: 32)
+            .background(color.opacity(0.15))
+            .cornerRadius(10)
+    }
 }
 
 // MARK: - Custom LeviLauncher Toggle Style
@@ -223,6 +261,274 @@ struct LeviProgressViewStyle: ProgressViewStyle {
             }
         }
         .frame(height: 8)
+    }
+}
+
+// MARK: - Additional LeviLauncher Components for Android Parity
+
+// Content Icon Chip - matches Android's icon chips in content card
+struct ContentIconChip: View {
+    let title: String
+    let count: Int
+    let icon: String
+    let color: Color
+
+    var body: some View {
+        Button(action: {}) {
+            VStack(spacing: 6) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(color.opacity(0.15))
+                        .frame(width: 40, height: 40)
+                    Image(systemName: icon)
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(color)
+                }
+
+                VStack(spacing: 1) {
+                    Text(title)
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(.leviTextPrimary)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                    Text("\(count)")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(.leviGreenPrimary)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .background(Color.leviBackgroundPrimary)
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(Color.leviBackgroundTertiary, lineWidth: 1)
+            )
+            .cornerRadius(12)
+        }
+        .buttonStyle(.plain)
+        .contentShape(RoundedRectangle(cornerRadius: 12))
+        .scaleEffect(1.0)
+        .animation(.spring(response: 0.2, dampingFraction: 0.7), value: count)
+    }
+}
+
+// Mod Card Row - matches Android's mod list item in dialog_inbuilt_mod_config.xml
+struct ModCardRow: View {
+    let mod: ModModule
+    @EnvironmentObject var appState: AppState
+
+    var body: some View {
+        Button(action: {
+            // Toggle mod enabled state
+            if let idx = appState.modules.firstIndex(where: { $0.id == mod.id }) {
+                appState.modules[idx].isEnabled.toggle()
+                appState.syncModuleToUserDefaults(appState.modules[idx])
+                SoundManager.shared.play(.click)
+            }
+        }) {
+            HStack(spacing: 12) {
+                // Icon
+                Image(systemName: modIcon(for: mod.identifier))
+                    .leviIconChip(color: modColor(for: mod.identifier))
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(mod.name)
+                        .font(.subheadline.bold())
+                        .foregroundColor(.leviTextPrimary)
+                    Text(mod.version)
+                        .font(.caption2)
+                        .foregroundColor(.leviTextMuted)
+                }
+
+                Spacer()
+
+                // Toggle
+                Toggle("", isOn: Binding(
+                    get: { mod.isEnabled },
+                    set: { newValue in
+                        if let idx = appState.modules.firstIndex(where: { $0.id == mod.id }) {
+                            appState.modules[idx].isEnabled = newValue
+                            appState.syncModuleToUserDefaults(appState.modules[idx])
+                        }
+                    }
+                ))
+                .toggleStyle(LeviToggleStyle())
+                .scaleEffect(0.75)
+            }
+            .padding(12)
+            .frame(width: 160)
+            .background(Color.leviBackgroundPrimary)
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(Color.leviBackgroundTertiary, lineWidth: 1)
+            )
+            .cornerRadius(12)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func modIcon(for identifier: String) -> String {
+        switch identifier {
+        case "motion_blur": return "camera.filters"
+        case "zoom_module": return "camera.viewfinder"
+        case "custom_crosshair": return "scope"
+        case "hit_color": return "paintpalette"
+        case "fps_counter": return "speedometer"
+        case "cps_counter": return "hand.tap.fill"
+        case "keystrokes_hud": return "keyboard"
+        case "combo_counter": return "number.circle"
+        case "clock": return "clock.fill"
+        case "server_ip": return "server.rack"
+        case "armor_hud": return "shield.fill"
+        case "potion_hud": return "drop.fill"
+        case "coordinates_hud": return "location.fill"
+        case "ping_counter": return "wifi"
+        case "auto_gg": return "text.bubble.fill"
+        case "toggle_sprint": return "figure.run"
+        case "no_hurt_cam": return "camera.metering.unknown"
+        case "freelook": return "eye.fill"
+        case "fullbright": return "sun.max.fill"
+        case "player_list": return "person.3.fill"
+        case "chat_colors": return "textformat.alt"
+        default: return "puzzlepiece.fill"
+        }
+    }
+
+    private func modColor(for identifier: String) -> Color {
+        switch identifier {
+        case "motion_blur", "zoom_module", "custom_crosshair", "hit_color", "no_hurt_cam", "freelook", "fullbright":
+            return .purple
+        case "fps_counter", "cps_counter", "keystrokes_hud", "combo_counter", "clock", "server_ip", "armor_hud", "potion_hud", "coordinates_hud", "ping_counter", "player_list", "chat_colors":
+            return .blue
+        case "auto_gg", "toggle_sprint":
+            return .orange
+        default:
+            return .leviGreenPrimary
+        }
+    }
+}
+
+// Misc Row - matches Android's misc card rows
+struct MiscRow: View {
+    let title: String
+    let subtitle: String
+    let icon: String
+    let color: Color
+
+    var body: some View {
+        Button(action: {}) {
+            HStack(spacing: 14) {
+                Image(systemName: icon)
+                    .leviIconChip(color: color)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.subheadline.bold())
+                        .foregroundColor(.leviTextPrimary)
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundColor(.leviTextMuted)
+                }
+
+                Spacer()
+
+                Image(systemName: "chevron.right")
+                    .font(.caption2)
+                    .foregroundColor(.leviTextMuted)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 52)
+        }
+        .buttonStyle(.plain)
+        .contentShape(Rectangle())
+    }
+}
+
+// Instance Selector Sheet
+struct InstanceSelectorSheet: View {
+    @EnvironmentObject var appState: AppState
+    @Environment(\.dismiss) var dismiss
+
+    var body: some View {
+        NavigationView {
+            ZStack {
+                Color.leviBackgroundPrimary.ignoresSafeArea()
+
+                List {
+                    Section(header: Text("Available Instances").foregroundColor(.leviTextSecondary)) {
+                        ForEach(appState.versions.filter { $0.isDownloaded }) { version in
+                            Button(action: {
+                                appState.selectedVersion = version
+                                dismiss()
+                                SoundManager.shared.play(.click)
+                            }) {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "cube.fill")
+                                        .leviIconChip(color: .leviGreenPrimary)
+
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(version.displayName)
+                                            .font(.subheadline.bold())
+                                            .foregroundColor(.leviTextPrimary)
+                                        Text("Version: \(version.version) · \(version.type.rawValue.capitalized)")
+                                            .font(.caption)
+                                            .foregroundColor(.leviTextMuted)
+                                    }
+
+                                    Spacer()
+
+                                    if appState.selectedVersion?.id == version.id {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .foregroundColor(.leviGreenPrimary)
+                                    }
+                                }
+                                .padding(.vertical, 4)
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        if appState.versions.filter({ $0.isDownloaded }).isEmpty {
+                            Text("No instances downloaded yet")
+                                .font(.subheadline)
+                                .foregroundColor(.leviTextMuted)
+                                .padding(.vertical, 20)
+                        }
+                    }
+                }
+                .listStyle(.insetGrouped)
+                .modifier(ScrollContentBackgroundHiddenModifier())
+            }
+            .navigationTitle("Select Instance")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Done") { dismiss() }
+                        .foregroundColor(.leviGreenPrimary)
+                }
+            }
+        }
+        .modifier(PresentationDetentsModifier())
+    }
+}
+
+// MARK: - iOS 16+ Availability Modifiers
+private struct ScrollContentBackgroundHiddenModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 16.0, *) {
+            content.scrollContentBackground(.hidden)
+        } else {
+            content
+        }
+    }
+}
+
+private struct PresentationDetentsModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 16.0, *) {
+            content.presentationDetents([.medium, .large])
+        } else {
+            content
+        }
     }
 }
 

@@ -30,13 +30,13 @@ struct ModModule: Identifiable, Codable, Hashable {
     // Computed category based on identifier for UI grouping
     var category: String {
         switch identifier {
-        case "motion_blur", "zoom_module", "custom_crosshair", "hit_color", "no_hurt_cam", "freelook":
+        case "motion_blur", "zoom_module", "custom_crosshair", "hit_color", "no_hurt_cam", "freelook", "fullbright":
             return "Visuals"
         case "fps_counter", "cps_counter", "keystrokes_hud", "combo_counter", "clock", "server_ip",
-             "armor_hud", "potion_hud", "coordinates_hud", "ping_counter":
+             "armor_hud", "potion_hud", "coordinates_hud", "ping_counter", "player_list", "chat_colors":
             return "HUD"
-        case "fullbright", "auto_gg", "toggle_sprint":
-            return "Packet / Utility"
+        case "auto_gg", "toggle_sprint":
+            return "Utility"
         case "LeviModMenu", "LeviLaminaShim", "TaCZBridge":
             return "Built-in"
         default:
