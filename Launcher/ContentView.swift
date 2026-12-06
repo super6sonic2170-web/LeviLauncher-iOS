@@ -17,6 +17,53 @@ extension View {
     }
 }
 
+// MARK: - Version Row View
+
+struct VersionRowView: View {
+    let version: AppState.Version
+    let isInstalled: Bool
+    let isSelected: Bool
+    let onSelect: () -> Void
+    let onDownload: () -> Void
+
+    var body: some View {
+        HStack {
+            Image(systemName: "cube.fill")
+                .foregroundColor(.leviGreenPrimary)
+            VStack(alignment: .leading) {
+                Text(version.displayName)
+                    .font(.headline)
+                Text(version.releaseDate)
+                    .font(.caption)
+                    .foregroundColor(.leviTextMuted)
+            }
+            Spacer()
+            if isInstalled {
+                if isSelected {
+                    Text("Active").leviTag(accent: true)
+                } else {
+                    Button("Select") {
+                        onSelect()
+                    }
+                    .font(.subheadline.bold())
+                    .foregroundColor(.leviGreenPrimary)
+                }
+            } else {
+                Button("Download") {
+                    onDownload()
+                }
+                .font(.caption.bold())
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Color.leviGreenMuted)
+                .foregroundColor(.leviGreenPrimary)
+                .cornerRadius(8)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
 // MARK: - Main Content View
 struct ContentView: View {
     @EnvironmentObject var appState: AppState
@@ -298,6 +345,7 @@ struct MiscRow: View {
     }
 }
 
+// Note: MiscRow is defined in Theme.swift
 // MARK: - Versions Tab
 struct VersionsManagerView: View {
     @EnvironmentObject var appState: AppState
@@ -317,55 +365,32 @@ struct VersionsManagerView: View {
                                 .padding()
                         } else {
                             ForEach(installed) { version in
-                                HStack {
-                                    Image(systemName: "cube.fill")
-                                        .foregroundColor(.leviGreenPrimary)
-                                    VStack(alignment: .leading) {
-                                        Text(version.displayName)
-                                            .font(.headline)
-                                        Text(version.releaseDate)
-                                            .font(.caption)
-                                            .foregroundColor(.leviTextMuted)
-                                    }
-                                    Spacer()
-                                    if appState.selectedVersion?.id == version.id {
-                                        Text("Active").leviTag(accent: true)
-                                    } else {
-                                        Button("Select") {
-                                            appState.selectedVersion = version
-                                            SoundManager.shared.play(.click)
-                                        }
-                                        .font(.subheadline.bold())
-                                        .foregroundColor(.leviGreenPrimary)
-                                    }
-                                }
-                                .padding(.vertical, 4)
+                                VersionRowView(
+                                    version: version,
+                                    isInstalled: true,
+                                    isSelected: appState.selectedVersion?.id == version.id,
+                                    onSelect: {
+                                        appState.selectedVersion = version
+                                        SoundManager.shared.play(.click)
+                                    },
+                                    onDownload: { }
+                                )
                             }
                         }
                     }
 
                     Section(header: Text("AVAILABLE FOR DOWNLOAD").font(.caption).foregroundColor(.leviTextMuted)) {
                         ForEach(appState.versions.filter { !$0.isDownloaded }) { version in
-                            HStack {
-                                Image(systemName: "icloud.and.arrow.down")
-                                    .foregroundColor(.leviTextMuted)
-                                VStack(alignment: .leading) {
-                                    Text(version.displayName)
-                                        .font(.subheadline.bold())
-                                    Text(version.releaseDate)
-                                        .font(.caption2)
-                                        .foregroundColor(.leviTextMuted)
-                                }
-                                Spacer()
-                                Button("Download") {
-                                    downloadVersion(version.version)
-                                }
-                                .font(.caption.bold())
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                                .background(Color.leviGreenMuted)
-                                .foregroundColor(.leviGreenPrimary)
-                                .cornerRadius(8)
+                                VersionRowView(
+                                    version: version,
+                                    isInstalled: false,
+                                    isSelected: false,
+                                    onSelect: { },
+                                    onDownload: {
+                                        downloadVersion(version.version)
+                                    }
+                                )
+                            }
                             }
                             .padding(.vertical, 2)
                         }

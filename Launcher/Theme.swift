@@ -411,7 +411,7 @@ struct ModCardRow: View {
 // Misc Row - matches Android's misc card rows
 struct MiscRow: View {
     let title: String
-    let subtitle: String
+    let subtitle: String = ""
     let icon: String
     let color: Color
 

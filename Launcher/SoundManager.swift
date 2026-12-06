@@ -167,7 +167,7 @@ final class SoundManager {
 // MARK: - SwiftUI Environment Integration
 
 extension EnvironmentValues {
-    var soundManager: SoundManager {
+    @MainActor var soundManager: SoundManager {
         get { SoundManager.shared }
         set { }
     }
