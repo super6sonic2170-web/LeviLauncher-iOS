@@ -405,7 +405,7 @@ struct VersionsManagerView: View {
                                 .leviTextField()
 
                             Button(action: authenticate) {
-                                Text(appState.isAppleIDAuthenticated ? "Authenticated ?? : "Authenticate with Apple ID")
+                                Text(appState.isAppleIDAuthenticated ? "Authenticated" : "Authenticate with Apple ID")
                                     .frame(maxWidth: .infinity)
                             }
                             .leviPrimaryButton(disabled: appState.isAppleIDAuthenticated)
@@ -815,4 +815,5 @@ struct VersionDownloadSheet: View {
         Text("Integrated into Versions Tab")
     }
 }
+
 
