@@ -20,7 +20,7 @@ extension View {
 // MARK: - Version Row View
 
 struct VersionRowView: View {
-    let version: AppState.Version
+    let version: MinecraftVersion
     let isInstalled: Bool
     let isSelected: Bool
     let onSelect: () -> Void
@@ -326,6 +326,7 @@ struct ContentChip: View {
 
 struct MiscRow: View {
     let title: String
+    var subtitle: String = ""
     let icon: String
     let color: Color
 
