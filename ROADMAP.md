@@ -1,6 +1,6 @@
 # LeviLauncher iOS — Development Roadmap
 
-A living roadmap for **LeviLauncher iOS**, tracking upcoming features, mod runtime upgrades, UI/UX polish, and long-term ecosystem plans.
+A living roadmap for **LeviLauncher iOS**, tracking upcoming features, new native/ported mods, shader compatibility, and long-term ecosystem plans.
 
 ---
 
@@ -9,7 +9,7 @@ A living roadmap for **LeviLauncher iOS**, tracking upcoming features, mod runti
   - Automatically check Apple App Store / iTunes Lookup metadata (`https://apple.com`) on launcher startup.
   - Display a live **"New Update Available"** green badge and version banner on the Home tab whenever Mojang releases a newer Bedrock update.
 - [ ] **Multi-Instance & Profile Manager**
-  - Support isolated `games/com.mojang` profiles (e.g., *PvP / Shaders*, *TaCZ Modded*, *Vanilla Survival*) so switching versions never overwrites worlds or `options.txt`.
+  - Support isolated `games/com.mojang` profiles (e.g., *PvP / HUD*, *TaCZ Modded*, *PBR Shaders*, *Vanilla Survival*) so switching versions never overwrites worlds or `options.txt`.
 - [ ] **One-Tap `.mcpack` / `.mcaddon` / `.mcworld` Auto-Installer**
   - Register custom document types in `Info.plist` so tapping any Bedrock pack or world in Safari/Files opens LeviLauncher and installs it automatically.
 - [ ] **Crash Log & Runtime Console Viewer**
@@ -17,18 +17,29 @@ A living roadmap for **LeviLauncher iOS**, tracking upcoming features, mod runti
 
 ---
 
-## Phase 2: Modding & Visual Engine Upgrades (Mid-Term)
-- [ ] **Expanded `LeviLaminaShim` & `TaCZBridge` API**
-  - Full custom item, firearm attachment, recoil, and reload animation bridging for Java-to-Bedrock `TaCZ` packs.
-  - Safe dylib load-order manager (drag-to-reorder `.dylib` injection priority and toggle individual plugins without deleting them).
-- [ ] **Shader & Resource Pack Compatibility Checker**
-  - Detect RenderDragon / PBR / Deferred Technical Preview compatibility before launch and warn if a pack requires specific graphics toggles in `options.txt`.
-- [ ] **In-Game Mod Menu (`LeviModMenu.dylib`) V2**
-  - Custom HUD layout editor (drag FPS, CPS, Keystrokes, Coordinates, and Armor HUD elements directly on screen) + quick-save presets.
+## Phase 2: Upcoming & Planned Mods (`LeviLaminaShim` & `TaCZBridge`)
+- [ ] **Timeless and Classics Zero (`TaCZ`) Full Bridge V2**
+  - Complete firearm attachment system (scopes, suppressors, extended mags), custom recoil curves, shell ejection, and reload animations for Bedrock.
+- [ ] **Replay Mod / Camera Path Recorder (`ReplayBridge.dylib`)**
+  - Record local gameplay packets and replay camera paths with smooth spline keyframes on iPad.
+- [ ] **WorldEdit / Structure Builder (`WorldEditShim.dylib`)**
+  - Fast brush, fill, copy/paste, and `.schem` / `.mcstructure` clipboard tools for creative building.
+- [ ] **Litematica / Hologram Blueprints (`HoloBuild.dylib`)**
+  - Render translucent ghost block blueprints in-world with layer-by-layer material checklists.
+- [ ] **Minimap & Waypoints HUD (`LeviMap.dylib`)**
+  - Real-time surface/cave minimap, death waypoints, entity radar, and biome indicator inside `LeviModMenu`.
+- [ ] **Sodium / Bedrock FPS & Chunk Optimizer (`LeviBoost.dylib`)**
+  - Entity culling, particle limiter, custom fog/render-distance slider, and reduced input latency for low-end and mid-range iPads.
+- [ ] **Safe Dylib Load-Order & Conflict Manager**
+  - Drag-to-reorder `.dylib` injection priority, toggle individual plugins on/off without deleting them, and auto-detect version mismatches.
 
 ---
 
-## Phase 3: Cloud Sync & Long-Term Ecosystem (Long-Term)
+## Phase 3: Shaders, HUD Customization & Long-Term Ecosystem
+- [ ] **RenderDragon / PBR Shader Compatibility Checker**
+  - Inspect resource packs for PBR/LabPBR/Deferred Technical Preview materials before launch and auto-configure `options.txt` toggles.
+- [ ] **In-Game Mod Menu (`LeviModMenu.dylib`) V2**
+  - Drag-and-drop HUD layout editor (position FPS, CPS, Keystrokes, Coordinates, Ping, and Armor HUD directly on screen) + quick-save presets.
 - [ ] **LeviLauncher Plus (Optional Supporter / Premium Tier)**
   - Keep all core launching, sideloading, mod injection, and local features **100% free** for everyone.
   - Optional Plus perks for supporters:
