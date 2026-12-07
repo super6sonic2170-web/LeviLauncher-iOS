@@ -1,33 +1,10 @@
 # LeviLauncher iOS — Development Roadmap
 
-A living roadmap for **LeviLauncher iOS**, tracking critical bug fixes, end-to-end mod execution milestones, Bedrock/Java shader loaders, and long-term ecosystem goals.
+A living roadmap for **LeviLauncher iOS**, prioritizing everyday launcher essentials first, followed by core stability, mod execution, shader loaders, and long-term ecosystem goals.
 
 ---
 
-## Phase 1: Critical Bug Fixes & Successful Mod Execution (Top Priority)
-- [ ] **End-to-End Mod Injection & Execution Verification**
-  - Auto-sign every injected `.dylib` (`LeviModMenu`, `LeviLaminaShim`, `TaCZBridge`) with the active `.p12` certificate so iOS `dyld` loads them without code-signature crashes.
-  - Verify `LeviModMenu.dylib` floating overlay and HUD modules render reliably over `minecraftpe` in both portrait and landscape on iPad.
-  - Validate ARM64 memory pattern scanning and JIT (`StikDebug` / SideStore JIT) execution for `LeviLaminaShim` and `TaCZBridge` on latest Bedrock versions.
-- [ ] **Stability & UI Bug Fixes**
-  - Fix any remaining edge cases in `.ipa` / folder importing, `options.txt` key-value syncing, and background download progress reporting.
-  - Add a **Safe Launch / Vanilla Fallback** toggle to boot Minecraft cleanly without dylibs if a newly added mod causes a crash.
-- [ ] **Crash Log & Runtime Console Viewer**
-  - Built-in log viewer capturing `dyld`, `LeviLaminaShim`, `TaCZBridge`, and `LiveContainerRunner` stdout/stderr with a one-tap **Copy Crash Report** button.
-
----
-
-## Phase 2: Shader Loaders (Bedrock & Java-Ported Pipelines)
-- [ ] **Bedrock Shader Loader (Minecraft Hynis-Style RenderDragon Pipeline)**
-  - Direct `.mcpack` / RenderDragon `.material.bin` shader loader supporting custom skies, water reflections, shadows, and PBR/LabPBR packs without manual file replacement.
-  - Pre-launch shader compatibility checker that automatically toggles required graphics flags in `options.txt` and warns about unsupported GPU/Metal features.
-- [ ] **Java-Style Shader Loader (`Iris` / `OptiFine` GLSL-to-Metal Pipeline)**
-  - Parse `shaders.properties` and Java-style shader packs (inspired by **Iris/Oculus**, **LeviMod**, and **[Horizon Pocket Edition (iOS)](https://github.com/shopifygav222/horizon-pocket-edition-ios)**), translating GLSL uniforms/passes for Metal on iOS/iPadOS.
-  - In-game shader settings menu (`LeviModMenu` Shader Options tab) to tweak shadow resolution, bloom, aurora/sky effects, and fog distance live.
-
----
-
-## Phase 3: Standard Launcher Essentials & Quality of Life
+## Phase 1: Core Launcher Essentials & Quality of Life (Top Priority)
 - [ ] **Auto Minecraft Version Display Updater**
   - Automatically check Apple App Store / iTunes Lookup metadata (`https://apple.com`) on launcher startup.
   - Display a live **"New Update Available"** green badge and version banner on the Home tab whenever Mojang releases a newer Bedrock update.
@@ -42,11 +19,34 @@ A living roadmap for **LeviLauncher iOS**, tracking critical bug fixes, end-to-e
 
 ---
 
+## Phase 2: Critical Bug Fixes & Successful Mod Execution
+- [ ] **End-to-End Mod Injection & Execution Verification**
+  - Auto-sign every injected `.dylib` (`LeviModMenu`, `LeviLaminaShim`, `TaCZBridge`) with the active `.p12` certificate so iOS `dyld` loads them without code-signature crashes.
+  - Verify `LeviModMenu.dylib` floating overlay and HUD modules render reliably over `minecraftpe` in both portrait and landscape on iPad.
+  - Validate ARM64 memory pattern scanning and JIT (`StikDebug` / SideStore JIT) execution for `LeviLaminaShim` and `TaCZBridge` on latest Bedrock versions.
+- [ ] **Stability & UI Bug Fixes**
+  - Fix any remaining edge cases in `.ipa` / folder importing, `options.txt` key-value syncing, and background download progress reporting.
+  - Add a **Safe Launch / Vanilla Fallback** toggle to boot Minecraft cleanly without dylibs if a newly added mod causes a crash.
+- [ ] **Crash Log & Runtime Console Viewer**
+  - Built-in log viewer capturing `dyld`, `LeviLaminaShim`, `TaCZBridge`, and `LiveContainerRunner` stdout/stderr with a one-tap **Copy Crash Report** button.
+
+---
+
+## Phase 3: Shader Loaders (Bedrock & Java-Ported Pipelines)
+- [ ] **Bedrock Shader Loader (Minecraft Hynis-Style RenderDragon Pipeline)**
+  - Direct `.mcpack` / RenderDragon `.material.bin` shader loader supporting custom skies, water reflections, shadows, and PBR/LabPBR packs without manual file replacement.
+  - Pre-launch shader compatibility checker that automatically toggles required graphics flags in `options.txt` and warns about unsupported GPU/Metal features.
+- [ ] **Java-Style Shader Loader (`Iris` / `OptiFine` GLSL-to-Metal Pipeline)**
+  - Parse `shaders.properties` and Java-style shader packs (inspired by **Iris/Oculus**, **LeviMod**, and **[Horizon Pocket Edition (iOS)](https://github.com)**), translating GLSL uniforms/passes for Metal on iOS/iPadOS.
+  - In-game shader settings menu (`LeviModMenu` Shader Options tab) to tweak shadow resolution, bloom, aurora/sky effects, and fog distance live.
+
+---
+
 ## Phase 4: Upcoming Mods (`LeviLaminaShim`, `LeviMod` & `Horizon PE iOS` Ecosystem)
 - [ ] **Timeless and Classics Zero (`TaCZ`) Full Bridge V2**
   - Complete firearm attachment system (scopes, suppressors, extended mags), custom recoil curves, shell ejection, and reload animations for Bedrock.
 - [ ] **Java-to-Bedrock Mod Bridge (`LeviMod` & `Horizon PE iOS` Compatibility)**
-  - Expand `LeviLaminaShim` with common mod loader hooks, custom item/entity registration, and shared mod catalog patterns inspired by **[Horizon Pocket Edition (iOS)](https://github.com/shopifygav222/horizon-pocket-edition-ios)**.
+  - Expand `LeviLaminaShim` with common mod loader hooks, custom item/entity registration, and shared mod catalog patterns inspired by **[Horizon Pocket Edition (iOS)](https://github.com)**.
 - [ ] **Replay Mod / Camera Path Recorder (`ReplayBridge.dylib`)**
   - Record local gameplay packets and replay camera paths with smooth spline keyframes on iPad.
 - [ ] **WorldEdit & Litematica Hologram Blueprints (`WorldEditShim.dylib` / `HoloBuild.dylib`)**
@@ -72,4 +72,4 @@ A living roadmap for **LeviLauncher iOS**, tracking critical bug fixes, end-to-e
 ---
 
 ## References & Inspiration
-- **[Horizon Pocket Edition (iOS)](https://github.com/shopifygav222/horizon-pocket-edition-ios)** — Reference for iOS touch controls (Control Hub, Bridge button), Iris/OptiFine shader pack pipelines, and native iOS mod packaging workflows.
+- **[Horizon Pocket Edition (iOS)](https://github.com)** — Reference for iOS touch controls (Control Hub, Bridge button), Iris/OptiFine shader pack pipelines, and native iOS mod packaging workflows.
