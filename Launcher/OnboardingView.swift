@@ -9,6 +9,8 @@ struct OnboardingView: View {
     @State private var step2Complete = false
     @State private var step3Complete = false
     @State private var step4Complete = false
+    @State private var showingFolderPicker = false
+    @State private var showingP12Importer = false
 
     private let steps = [
         "Runtime",
