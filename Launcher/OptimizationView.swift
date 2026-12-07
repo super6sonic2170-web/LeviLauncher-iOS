@@ -33,6 +33,7 @@ selection: Binding(
         }
     }
 )
+                            )
                         }
                         .padding(.horizontal, 16)
 
