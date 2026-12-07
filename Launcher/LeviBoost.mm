@@ -51,7 +51,7 @@
     setenv("RenderDragon_UseUnifiedMemory", "1", 1);
 
     // 2. Setup CADisplayLink frame pacing for 60/120Hz Promotion displays
-    dispatch_async(dispatch_get_main_async(), ^{
+    dispatch_async(dispatch_get_main_queue(), ^{
         [self setupDisplayLink];
     });
 
@@ -115,7 +115,7 @@
 - (void)enableMetalHUD:(BOOL)enabled {
     _hudEnabled = enabled;
     setenv("MTL_HUD_ENABLED", enabled ? "1" : "0", 1);
-    NSLog(@"[LeviBoost] Metal HUD enabled: %@", enabled ? "YES" : "NO");
+    NSLog(@"[LeviBoost] Metal HUD enabled: %s", enabled ? "YES" : "NO");
 }
 
 @end
