@@ -32,6 +32,11 @@
     return sharedInstance;
 }
 
+@interface LeviBoost : NSObject
+@end
+
+@implementation LeviBoost
+
 - instancetype)init {
     self = [super init];
     if (self) {
