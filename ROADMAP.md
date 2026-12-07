@@ -72,4 +72,5 @@ A living roadmap for **LeviLauncher iOS**, prioritizing everyday launcher essent
 ---
 
 ## References & Inspiration
+- **[LeviLaunchios (Dylib-Based iOS Port)](https://github.com/Nnnnnnn274/LeviLaunchios)** — Reference fork of `LiteLDev/LeviLauncher-Android` exploring dylib-only iOS injection, preloader resources, and Microsoft authentication flows.
 - **[Horizon Pocket Edition (iOS)](https://github.com)** — Reference for iOS touch controls (Control Hub, Bridge button), Iris/OptiFine shader pack pipelines, and native iOS mod packaging workflows.
