@@ -1237,7 +1237,6 @@ struct ImportPackageView: View {
         default: return "Select the folder to import"
         }
     }
-}
 
 // MARK: - External Mod Loader View
 struct ExternalModLoaderView: View {
