@@ -32,7 +32,10 @@
     return sharedInstance;
 }
 
-@interface LeviBoost : NSObject
+@interface LeviBoost : NSObject {
+    CADisplayLink *_displayLink;
+    NSInteger _targetFPS;
+}
 @end
 
 @implementation LeviBoost
