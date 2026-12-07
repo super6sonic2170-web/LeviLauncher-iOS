@@ -22,15 +22,17 @@ struct OptimizationView: View {
 
                             LeviSegmentedControl(
                                 items: ["RenderDragon (Metal)", "Vulkan (MoltenVK)", "OpenGL (Bridge)"],
-                                selection: Binding(
-                                    get: { appState.renderingEngine.rawValue },
-                                    set: { newValue in
-                                        if let engine = RenderingEngine(rawValue: newValue) {
-                                            appState.renderingEngine = engine
-                                        }
-                                    }
-                                )
-                            )
+selection: Binding(
+    get: {
+        RenderingEngine.allCases.firstIndex(of: appState.renderingEngine) ?? 0
+    },
+    set: { index in
+        let all = RenderingEngine.allCases
+        if all.indices.contains(index) {
+            appState.renderingEngine = all[index]
+        }
+    }
+)
                         }
                         .padding(.horizontal, 16)
 
