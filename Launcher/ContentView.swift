@@ -803,11 +803,11 @@ struct ContentManagerView: View {
                 .hideListBackground()
             }
             .navigationTitle("Worlds & Packs")
-            .fileImporter(isPresented: $showingFolderPicker, allowedContentTypes: [.folder], allowsMultipleSelection: false) { result in
-                if case .success(let url) = result {
+            .documentPicker(isPresented: $showingFolderPicker, picker: .folderPicker(
+                onCompletion: { url in
                     appState.importContent(from: [url])
                 }
-            }
+            ))
         }
         .navigationViewStyle(.stack)
     }
@@ -1110,6 +1110,7 @@ struct ImportPackageView: View {
     let importType: String
 
     @State private var showingFolderPicker = false
+    @State private var showingFilePicker = false
     @State private var statusMessage = ""
 
     var body: some View {
@@ -1133,7 +1134,7 @@ struct ImportPackageView: View {
                     }
                     .padding(.top, 40)
 
-                    // Import Button
+                    // Import Button - Folder
                     Button(action: { showingFolderPicker = true }) {
                         HStack(spacing: 12) {
                             Image(systemName: "plus.rectangle.on.folder.fill")
@@ -1147,6 +1148,20 @@ struct ImportPackageView: View {
                     .leviPrimaryButton()
                     .padding(.horizontal, 40)
 
+                    // Import Button - File
+                    Button(action: { showingFilePicker = true }) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "doc.badge.plus")
+                                .font(.title3)
+                            Text("Select .\(importType) File")
+                                .font(.subheadline.bold())
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                    }
+                    .leviSecondaryButton()
+                    .padding(.horizontal, 40)
+
                     // Status
                     if !statusMessage.isEmpty {
                         Text(statusMessage)
@@ -1157,21 +1172,6 @@ struct ImportPackageView: View {
                     }
 
                     Spacer()
-
-                    // Alternative: Direct file import
-                    VStack(spacing: 8) {
-                        Text("Or import a file directly:")
-                            .font(.caption)
-                            .foregroundColor(.leviTextMuted)
-                        Button(action: {
-                            // Trigger file importer for .mcpack/.mcaddon
-                        }) {
-                            Text("Import .\(importType) file")
-                                .font(.subheadline.bold())
-                                .foregroundColor(.leviGreenPrimary)
-                        }
-                        .buttonStyle(.plain)
-                    }
                 }
                 .padding(.horizontal, 20)
             }
@@ -1183,16 +1183,24 @@ struct ImportPackageView: View {
                         .foregroundColor(.leviGreenPrimary)
                 }
             }
-            .fileImporter(isPresented: $showingFolderPicker, allowedContentTypes: [.folder]) { result in
-                if case .success(let url) = result {
+            .documentPicker(isPresented: $showingFolderPicker, picker: .folderPicker(
+                onCompletion: { url in
                     appState.importContent(from: [url])
                     statusMessage = "Successfully imported!"
                     SoundManager.shared.play(.success)
                 }
-            }
+            ))
+            .documentPicker(isPresented: $showingFilePicker, picker: .contentPicker(allowsMultiple: false) { urls in
+                if let url = urls.first {
+                    appState.importContent(from: [url])
+                    statusMessage = "Successfully imported!"
+                    SoundManager.shared.play(.success)
+                }
+            })
         }
         .navigationViewStyle(.stack)
     }
+}
 
     private var importTitle: String {
         switch importType {
@@ -1236,6 +1244,7 @@ struct ExternalModLoaderView: View {
     @EnvironmentObject var appState: AppState
     @Environment(\.dismiss) var dismiss
     @State private var showingFolderPicker = false
+    @State private var showingFilePicker = false
     @State private var statusMessage = ""
 
     // Get imported dylib modules (those with filePath)
@@ -1263,18 +1272,32 @@ struct ExternalModLoaderView: View {
                     }
                     .padding(.top, 40)
 
-                    // Import Button
+                    // Import Button - Folder
                     Button(action: { showingFolderPicker = true }) {
                         HStack(spacing: 12) {
                             Image(systemName: "plus.rectangle.on.folder.fill")
                                 .font(.title3)
-                            Text("Import .dylib Module")
+                            Text("Import .dylib Module (Folder)")
                                 .font(.subheadline.bold())
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
                     }
                     .leviPrimaryButton()
+                    .padding(.horizontal, 40)
+
+                    // Import Button - File
+                    Button(action: { showingFilePicker = true }) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "doc.badge.plus")
+                                .font(.title3)
+                            Text("Import .dylib File")
+                                .font(.subheadline.bold())
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                    }
+                    .leviSecondaryButton()
                     .padding(.horizontal, 40)
 
                     // Status
@@ -1358,13 +1381,20 @@ struct ExternalModLoaderView: View {
                         .foregroundColor(.leviGreenPrimary)
                 }
             }
-            .fileImporter(isPresented: $showingFolderPicker, allowedContentTypes: [.folder]) { result in
-                if case .success(let url) = result {
+            .documentPicker(isPresented: $showingFolderPicker, picker: .folderPicker(
+                onCompletion: { url in
                     appState.importContent(from: [url])
                     statusMessage = "Successfully imported .dylib module(s)!"
                     SoundManager.shared.play(.success)
                 }
-            }
+            ))
+            .documentPicker(isPresented: $showingFilePicker, picker: .contentPicker(allowsMultiple: false) { urls in
+                if let url = urls.first {
+                    appState.importContent(from: [url])
+                    statusMessage = "Successfully imported .dylib module(s)!"
+                    SoundManager.shared.play(.success)
+                }
+            })
         }
         .navigationViewStyle(.stack)
     }

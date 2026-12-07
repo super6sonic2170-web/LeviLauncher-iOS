@@ -38,11 +38,11 @@
             <array>
                 <string>minecraft</string>
                 <string>msauth.com.mojang.minecraftpe</string>
+                <string>levilauncher</string>
             </array>
         </dict>
     </array>
-    
-    
+
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>
@@ -75,9 +75,171 @@
                 <string>com.mojang.minecraft.world</string>
             </array>
         </dict>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>Minecraft Behavior Pack</string>
+            <key>LSHandlerRank</key>
+            <string>Alternate</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>com.mojang.minecraft.behaviorpack</string>
+            </array>
+        </dict>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>Minecraft Resource Pack</string>
+            <key>LSHandlerRank</key>
+            <string>Alternate</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>com.mojang.minecraft.resourcepack</string>
+            </array>
+        </dict>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>Minecraft Addon</string>
+            <key>LSHandlerRank</key>
+            <string>Alternate</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>com.mojang.minecraft.addon</string>
+            </array>
+        </dict>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>Minecraft Skin Pack</string>
+            <key>LSHandlerRank</key>
+            <string>Alternate</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>com.mojang.minecraft.skinpack</string>
+            </array>
+        </dict>
     </array>
     <key>UTImportedTypeDeclarations</key>
     <array>
+        <dict>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>com.pkware.zip-archive</string>
+            </array>
+            <key>UTTypeDescription</key>
+            <string>iOS App Archive</string>
+            <key>UTTypeIdentifier</key>
+            <string>com.apple.itunes.ipa</string>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>ipa</string>
+                </array>
+            </dict>
+        </dict>
+    </array>
+    <key>UTExportedTypeDeclarations</key>
+    <array>
+        <dict>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>com.pkware.zip-archive</string>
+            </array>
+            <key>UTTypeDescription</key>
+            <string>Minecraft World Archive</string>
+            <key>UTTypeIdentifier</key>
+            <string>com.mojang.minecraft.world</string>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>mcworld</string>
+                </array>
+            </dict>
+        </dict>
+        <dict>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>com.pkware.zip-archive</string>
+            </array>
+            <key>UTTypeDescription</key>
+            <string>Minecraft Behavior Pack</string>
+            <key>UTTypeIdentifier</key>
+            <string>com.mojang.minecraft.behaviorpack</string>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>mcpack</string>
+                </array>
+            </dict>
+        </dict>
+        <dict>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>com.pkware.zip-archive</string>
+            </array>
+            <key>UTTypeDescription</key>
+            <string>Minecraft Resource Pack</string>
+            <key>UTTypeIdentifier</key>
+            <string>com.mojang.minecraft.resourcepack</string>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>mcpack</string>
+                </array>
+            </dict>
+        </dict>
+        <dict>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>com.pkware.zip-archive</string>
+            </array>
+            <key>UTTypeDescription</key>
+            <string>Minecraft Addon (Behavior + Resource)</string>
+            <key>UTTypeIdentifier</key>
+            <string>com.mojang.minecraft.addon</string>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>mcaddon</string>
+                </array>
+            </dict>
+        </dict>
+        <dict>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>com.pkware.zip-archive</string>
+            </array>
+            <key>UTTypeDescription</key>
+            <string>Minecraft Skin Pack</string>
+            <key>UTTypeIdentifier</key>
+            <string>com.mojang.minecraft.skinpack</string>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>mcpack</string>
+                </array>
+            </dict>
+        </dict>
+        <dict>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>public.dylib</string>
+            </array>
+            <key>UTTypeDescription</key>
+            <string>Dynamic Library</string>
+            <key>UTTypeIdentifier</key>
+            <string>public.dylib</string>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>dylib</string>
+                </array>
+            </dict>
+        </dict>
         <dict>
             <key>UTTypeConformsTo</key>
             <array>

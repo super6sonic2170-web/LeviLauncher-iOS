@@ -50,6 +50,16 @@ jobs:
         Dylib/TaCZBridge/src/TaCZBridge.mm \
         -o build/Payload/LeviLauncher.app/Frameworks/TaCZBridge.dylib
 
+        # 4. LeviBoost.dylib (Performance engine with CADisplayLink, Jetsam guard, RenderDragon flags)
+        clang++ -target arm64-apple-ios15.0 \
+        -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
+        -miphoneos-version-min=15.0 \
+        -dynamiclib -std=c++17 -fobjc-arc \
+        -install_name @executable_path/Frameworks/LeviBoost.dylib \
+        -framework Foundation -framework UIKit -framework Metal -framework QuartzCore \
+        Launcher/LeviBoost.mm \
+        -o build/Payload/LeviLauncher.app/Frameworks/LeviBoost.dylib
+
     - name: Generate App Icon
       run: |
         python3 Scripts/generate_app_icon.py
@@ -85,6 +95,7 @@ jobs:
         codesign --force --sign - build/Payload/LeviLauncher.app/Frameworks/LeviModMenu.dylib
         codesign --force --sign - build/Payload/LeviLauncher.app/Frameworks/LeviLaminaShim.dylib
         codesign --force --sign - build/Payload/LeviLauncher.app/Frameworks/TaCZBridge.dylib
+        codesign --force --sign - build/Payload/LeviLauncher.app/Frameworks/LeviBoost.dylib
 
     - name: Package IPA
       run: |

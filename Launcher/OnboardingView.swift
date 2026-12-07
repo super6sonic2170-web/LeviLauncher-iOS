@@ -5,8 +5,6 @@ struct OnboardingView: View {
     let onComplete: () -> Void
 
     @State private var currentStep = 0
-    @State private var showingFolderPicker = false
-    @State private var showingP12Importer = false
     @State private var step1Complete = false
     @State private var step2Complete = false
     @State private var step3Complete = false
@@ -276,7 +274,7 @@ struct Step2View: View {
 struct Step3View: View {
     @EnvironmentObject var appState: AppState
     @Binding var isComplete: Bool
-    @Binding var showingFolderPicker: Bool
+    @State private var showingFolderPicker = false
 
     var body: some View {
         VStack(spacing: 16) {
@@ -319,12 +317,12 @@ struct Step3View: View {
             }
             .leviSecondaryButton()
         }
-        .fileImporter(isPresented: $showingFolderPicker, allowedContentTypes: [.folder]) { result in
-            if case .success(let url) = result {
+        .documentPicker(isPresented: $showingFolderPicker, picker: .folderPicker(
+            onCompletion: { url in
                 appState.importMinecraftFolder(from: url)
                 isComplete = true
             }
-        }
+        ))
     }
 }
 
@@ -332,7 +330,7 @@ struct Step3View: View {
 struct Step4View: View {
     @EnvironmentObject var appState: AppState
     @Binding var isComplete: Bool
-    @Binding var showingP12Importer: Bool
+    @State private var showingP12Importer = false
 
     var body: some View {
         VStack(spacing: 16) {
@@ -393,14 +391,14 @@ struct Step4View: View {
                 }
             }
         }
-        .fileImporter(isPresented: $showingP12Importer, allowedContentTypes: [.data, .item]) { result in
-            if case .success(let url) = result {
+        .documentPicker(isPresented: $showingP12Importer, picker: .p12Picker(
+            onCompletion: { url in
                 if let data = try? Data(contentsOf: url) {
                     appState.p12Data = data
                     appState.p12Info = P12CertificateInfo(commonName: url.lastPathComponent, teamId: "Unknown", expirationDate: Date().addingTimeInterval(31536000), importedAt: Date())
                 }
             }
-        }
+        ))
     }
 }
 

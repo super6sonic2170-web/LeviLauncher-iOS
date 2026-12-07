@@ -1,6 +1,39 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+// Rendering Engine Options
+enum RenderingEngine: String, CaseIterable, Identifiable {
+    case renderDragonMetal = "render_dragon_metal"
+    case vulkanMoltenVK = "vulkan_moltenvk"
+    case openGLJavaBridge = "opengl_java_bridge"
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .renderDragonMetal: return "RenderDragon / Metal (Default)"
+        case .vulkanMoltenVK: return "Vulkan / MoltenVK"
+        case .openGLJavaBridge: return "OpenGL / Java Shader Bridge"
+        }
+    }
+
+    var description: String {
+        switch self {
+        case .renderDragonMetal: return "Native RenderDragon with Metal backend - best compatibility & performance"
+        case .vulkanMoltenVK: return "Vulkan via MoltenVK translation layer - experimental"
+        case .openGLJavaBridge: return "OpenGL ES via Java Shader Bridge - legacy support"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .renderDragonMetal: return "cpu.fill"
+        case .vulkanMoltenVK: return "triangle.fill"
+        case .openGLJavaBridge: return "rectangle.3.group.fill"
+        }
+    }
+}
+
 @MainActor
 final class AppState: ObservableObject {
     // Selected tab index (0=Home, 1=Versions, 2=Mods, 3=Worlds, 4=Settings)
@@ -88,6 +121,15 @@ final class AppState: ObservableObject {
         }
     }
 
+    // Rendering Engine Selector (RenderDragon/Metal default, Vulkan/MoltenVK, OpenGL/Java Shader Bridge)
+    @Published var renderingEngine: RenderingEngine = .renderDragonMetal {
+        didSet {
+            if !isInitializing {
+                saveOptions()
+            }
+        }
+    }
+
     private let optionsFileName = "options.txt"
 
     private var optionsFileURL: URL {
@@ -99,9 +141,9 @@ final class AppState: ObservableObject {
     // MARK: - Initialization
 
     init() {
-        loadOptionsFromFile()
         loadBuiltInVersions()
         loadBuiltInModules()
+        loadOptionsFromFile()
         checkOnboardingStatus()
         isInitializing = false
     }
@@ -166,6 +208,12 @@ final class AppState: ObservableObject {
             appleIdUsername = username
         }
 
+        // Restore renderingEngine
+        if let engineStr = loaded["game.rendering_engine"],
+           let engine = RenderingEngine(rawValue: engineStr) {
+            renderingEngine = engine
+        }
+
         // Sync all modules to UserDefaults
         syncAllModulesToUserDefaults()
     }
@@ -186,6 +234,7 @@ final class AppState: ObservableObject {
         }
         lines.append("game.sound_enabled:\(soundEnabled ? "true" : "false")")
         lines.append("game.onboarding_completed:\(hasCompletedOnboarding ? "true" : "false")")
+        lines.append("game.rendering_engine:\(renderingEngine.rawValue)")
         lines.append("appleId.username:\(appleIdUsername)")
 
         // Save all mod states and configs
@@ -210,6 +259,7 @@ final class AppState: ObservableObject {
         defaults.set(soundEnabled, forKey: "game.sound_enabled")
         defaults.set(hasCompletedOnboarding, forKey: "game.onboarding_completed")
         defaults.set(appleIdUsername, forKey: "appleId.username")
+        defaults.set(renderingEngine.rawValue, forKey: "game.rendering_engine")
         if let selected = selectedVersion {
             defaults.set(selected.version, forKey: "selectedVersion")
         }
@@ -240,7 +290,8 @@ final class AppState: ObservableObject {
     private func setInitialDefaultOptions() {
         var defaults: [String: String] = [
             "game.sound_enabled": "true",
-            "game.auto_login": "false"
+            "game.auto_login": "false",
+            "game.rendering_engine": RenderingEngine.renderDragonMetal.rawValue
         ]
         // Default configs for all 22 mods
         let defaultModConfigs: [String: [String: String]] = [
