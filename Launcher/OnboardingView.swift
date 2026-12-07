@@ -73,9 +73,9 @@ struct OnboardingView: View {
                     } else if currentStep == 1 {
                         Step2View(isComplete: $step2Complete)
                     } else if currentStep == 2 {
-                        Step3View(isComplete: $step3Complete, showingFolderPicker: $showingFolderPicker)
+                        Step3View(isComplete: $step3Complete)
                     } else if currentStep == 3 {
-                        Step4View(isComplete: $step4Complete, showingP12Importer: $showingP12Importer)
+                        Step4View(isComplete: $step4Complete)
                     }
                 }
                 .padding(.horizontal, 20)
