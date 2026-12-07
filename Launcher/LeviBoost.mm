@@ -32,7 +32,7 @@
     return sharedInstance;
 }
 
-- instancetype)init {
+- (instancetype)init {
     self = [super init];
     if (self) {
         _targetFPS = 120; // Default to high refresh rate
