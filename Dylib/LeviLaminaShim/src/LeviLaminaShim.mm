@@ -1,4 +1,8 @@
-#include <jni.h>
+#include <stdint.h>
+#include <stddef.h>
+typedef struct _JavaVM JavaVM;
+typedef const struct JNINativeInterface_* JNIEnv;
+#define JNI_VERSION_1_6 0x00010006
 #include <dlfcn.h>
 #include <stdio.h>
 #include <objc/runtime.h>
