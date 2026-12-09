@@ -357,8 +357,16 @@ class LiveContainerRunner {
         }
 
         for mod in modules.sorted(by: { $0.loadOrder < $1.loadOrder }) where mod.isEnabled {
-            let modPath = sandboxDir.appendingPathComponent("Frameworks/\(mod.filePath as NSString).dylib").path
-            if FileManager.default.fileExists(atPath: modPath) {
+            var modPath = ""
+            if mod.identifier == "TaCZLevi" {
+                if let cachedPath = try? LeviPackManager.shared.prepareCachedEntry(fileURL: URL(fileURLWithPath: mod.filePath)) {
+                    modPath = cachedPath + "/TaCZLevi.dylib"
+                }
+            } else {
+                modPath = sandboxDir.appendingPathComponent("Frameworks/\(mod.filePath as NSString).lastPathComponent").path
+            }
+
+            if !modPath.isEmpty && FileManager.default.fileExists(atPath: modPath) {
                 let handle = dlopen(modPath, RTLD_NOW | RTLD_GLOBAL)
                 if handle == nil {
                     print("[LiveContainer] Failed to dlopen mod \(mod.name): \(String(cString: dlerror()))")
