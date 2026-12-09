@@ -47,6 +47,16 @@
     <array>
         <dict>
             <key>CFBundleTypeName</key>
+            <string>TaCZ LeviIOSPack</string>
+            <key>LSHandlerRank</key>
+            <string>Owner</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>com.litelev.leviiiospack</string>
+            </array>
+        </dict>
+        <dict>
+            <key>CFBundleTypeName</key>
             <string>TaCZ LeviPack</string>
             <key>LSHandlerRank</key>
             <string>Owner</string>
@@ -264,6 +274,23 @@
                 <key>public.filename-extension</key>
                 <array>
                     <string>ipa</string>
+                </array>
+            </dict>
+        </dict>
+        <dict>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>com.pkware.zip-archive</string>
+            </array>
+            <key>UTTypeDescription</key>
+            <string>TaCZ LeviIOSPack Native Mod Package</string>
+            <key>UTTypeIdentifier</key>
+            <string>com.litelev.leviiiospack</string>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>leviiospack</string>
                 </array>
             </dict>
         </dict>
