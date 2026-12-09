@@ -307,11 +307,45 @@ class LiveContainerRunner {
             return
         }
 
+        // Check for AppState environment flags (we'll fetch from UserDefaults since we might not have EnvironmentObject here)
+        let defaults = UserDefaults.standard
+        let is120Hz = defaults.bool(forKey: "game.120hz_enabled")
+        let isMemoryGuard = defaults.bool(forKey: "game.memory_pressure_relief_enabled")
+        let isMetalHUD = defaults.bool(forKey: "game.metal_hud_enabled")
+        let renderingEngine = defaults.string(forKey: "game.rendering_engine") ?? "render_dragon_metal"
+
         let instanceDir = docs.appendingPathComponent("Instances/\(version.version)", isDirectory: true)
         let sandboxDir = instanceDir.appendingPathComponent("sandbox", isDirectory: true)
         let gamesMojangDir = sandboxDir.appendingPathComponent("games/com.mojang", isDirectory: true)
 
         try? fileManager.createDirectory(at: gamesMojangDir, withIntermediateDirectories: true, attributes: nil)
+
+        // Parity Environment Variables (matches LeviLauncher-Android)
+        let modsDir = docs.appendingPathComponent("mods", isDirectory: true)
+        let configDir = docs.appendingPathComponent("mods/configs", isDirectory: true)
+        let dataDir = docs.appendingPathComponent("mods/data", isDirectory: true)
+
+        try? fileManager.createDirectory(at: modsDir, withIntermediateDirectories: true)
+        try? fileManager.createDirectory(at: configDir, withIntermediateDirectories: true)
+        try? fileManager.createDirectory(at: dataDir, withIntermediateDirectories: true)
+
+        setenv("LEVI_MODS_DIR", modsDir.path, 1)
+        setenv("LEVI_CONFIG_DIR", configDir.path, 1)
+        setenv("LEVI_DATA_DIR", dataDir.path, 1)
+        setenv("LEVI_INSTANCE_DIR", instanceDir.path, 1)
+        setenv("LEVI_GAME_VERSION", version.version, 1)
+
+        // Rendering Engine & Optimization Environment Flags
+        if renderingEngine == "vulkan_moltenvk" {
+            setenv("MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS", "1", 1)
+            setenv("MVK_CONFIG_PREFERRED_DEVICE_GPU_FAMILY", "5", 1) // Apple7 or higher
+        } else if renderingEngine == "opengl_java_bridge" {
+            setenv("LEVI_OPENGL_BRIDGE", "1", 1)
+        }
+
+        setenv("LEVI_OPTIMIZATION_120HZ", is120Hz ? "1" : "0", 1)
+        setenv("LEVI_OPTIMIZATION_MEMORY_GUARD", isMemoryGuard ? "1" : "0", 1)
+        setenv("MTL_HUD_ENABLED", isMetalHUD ? "1" : "0", 1)
 
         let appBundle = Bundle.main.bundleURL
         let guestApp = appBundle.appendingPathComponent("GuestApps/minecraftpe.app", isDirectory: true)
@@ -346,6 +380,13 @@ class LiveContainerRunner {
         swizzledInstanceDir = instanceDir
         swizzleProcessInfoArguments(instanceDir: instanceDir)
 
+        // Load Built-in Frameworks (LeviBoost, etc.)
+        let frameworksDir = sandboxDir.appendingPathComponent("Frameworks", isDirectory: true)
+        let boostPath = frameworksDir.appendingPathComponent("LeviBoost.dylib").path
+        if fileManager.fileExists(atPath: boostPath) {
+            dlopen(boostPath, RTLD_NOW | RTLD_GLOBAL)
+        }
+
         let shimPath = sandboxDir.appendingPathComponent("Frameworks/LeviLaminaShim.dylib").path
         if FileManager.default.fileExists(atPath: shimPath) {
             let shimHandle = dlopen(shimPath, RTLD_NOW | RTLD_GLOBAL)
@@ -359,14 +400,21 @@ class LiveContainerRunner {
         for mod in modules.sorted(by: { $0.loadOrder < $1.loadOrder }) where mod.isEnabled {
             var modPath = ""
             if mod.identifier == "TaCZLevi" {
-                if let cachedPath = try? LeviPackManager.shared.prepareCachedEntry(fileURL: URL(fileURLWithPath: mod.filePath)) {
-                    modPath = cachedPath + "/TaCZLevi.dylib"
+                // TaCZ native requires special handling for .levipack/.leviiospack
+                let modPackageURL = docs.appendingPathComponent("Mods/TaCZLevi.levipack")
+                if fileManager.fileExists(atPath: modPackageURL.path) {
+                    if let cachedPath = try? LeviPackManager.shared.prepareCachedEntry(fileURL: modPackageURL) {
+                        modPath = cachedPath + "/TaCZLevi.dylib"
+                        // Bundling behavior/resource packs is handled inside prepareCachedEntry
+                    }
                 }
+            } else if !mod.filePath.isEmpty {
+                modPath = mod.filePath
             } else {
-                modPath = sandboxDir.appendingPathComponent("Frameworks/\(mod.filePath as NSString).lastPathComponent").path
+                modPath = sandboxDir.appendingPathComponent("Frameworks/\(mod.identifier).dylib").path
             }
 
-            if !modPath.isEmpty && FileManager.default.fileExists(atPath: modPath) {
+            if !modPath.isEmpty && fileManager.fileExists(atPath: modPath) {
                 let handle = dlopen(modPath, RTLD_NOW | RTLD_GLOBAL)
                 if handle == nil {
                     print("[LiveContainer] Failed to dlopen mod \(mod.name): \(String(cString: dlerror()))")

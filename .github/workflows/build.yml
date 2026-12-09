@@ -39,16 +39,16 @@ jobs:
         Dylib/LeviLaminaShim/src/LeviLaminaShim.mm \
         -o build/Payload/LeviLauncher.app/Frameworks/LeviLaminaShim.dylib
 
-        # 3. TaCZBridge.dylib (TaCZ integration bridge)
+        # 3. TaCZLevi.dylib (Native iOS port of TaCZ 1.2.0 - replaces TaCZBridge)
         clang++ -target arm64-apple-ios15.0 \
         -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
         -miphoneos-version-min=15.0 \
         -dynamiclib -std=c++17 -fobjc-arc \
-        -IDylib -IDylib/LeviLaminaShim/include -IDylib/TaCZBridge/include \
-        -install_name @executable_path/Frameworks/TaCZBridge.dylib \
+        -IDylib -IDylib/LeviLaminaShim/include \
+        -install_name @executable_path/Frameworks/TaCZLevi.dylib \
         -framework Foundation -framework UIKit -framework QuartzCore -framework CoreGraphics \
-        Dylib/TaCZBridge/src/TaCZBridge.mm \
-        -o build/Payload/LeviLauncher.app/Frameworks/TaCZBridge.dylib
+        Dylib/TaCZLevi/src/TaCZLevi.mm \
+        -o build/Payload/LeviLauncher.app/Frameworks/TaCZLevi.dylib
 
         # 4. LeviBoost.dylib (Performance engine with CADisplayLink, Jetsam guard, RenderDragon flags)
         clang++ -target arm64-apple-ios15.0 \
@@ -74,6 +74,8 @@ jobs:
           -framework Foundation -framework UIKit -framework SwiftUI \
           -framework QuartzCore -framework Security -framework CoreGraphics \
           -framework AVFoundation -framework AudioToolbox \
+          -framework WebKit \
+          -framework UniformTypeIdentifiers \
           -lz
         cp Launcher/Info.plist build/Payload/LeviLauncher.app/Info.plist
 
@@ -88,13 +90,24 @@ jobs:
           mkdir -p build/Payload/LeviLauncher.app/GuestApps
         fi
 
+    - name: Copy Bundled Assets (tacz_bp, tacz_rp)
+      run: |
+        if [ -d "Reference/TaCZLevi/tacz_bp" ]; then
+          mkdir -p build/Payload/LeviLauncher.app/Resources/tacz_bp
+          cp -R Reference/TaCZLevi/tacz_bp/* build/Payload/LeviLauncher.app/Resources/tacz_bp/
+        fi
+        if [ -d "Reference/TaCZLevi/tacz_rp" ]; then
+          mkdir -p build/Payload/LeviLauncher.app/Resources/tacz_rp
+          cp -R Reference/TaCZLevi/tacz_rp/* build/Payload/LeviLauncher.app/Resources/tacz_rp/
+        fi
+
     - name: Sign App (Ad-hoc for CI)
       run: |
         codesign --force --sign - --deep build/Payload/LeviLauncher.app
         # Sign dylibs
         codesign --force --sign - build/Payload/LeviLauncher.app/Frameworks/LeviModMenu.dylib
         codesign --force --sign - build/Payload/LeviLauncher.app/Frameworks/LeviLaminaShim.dylib
-        codesign --force --sign - build/Payload/LeviLauncher.app/Frameworks/TaCZBridge.dylib
+        codesign --force --sign - build/Payload/LeviLauncher.app/Frameworks/TaCZLevi.dylib
         codesign --force --sign - build/Payload/LeviLauncher.app/Frameworks/LeviBoost.dylib
 
     - name: Package IPA

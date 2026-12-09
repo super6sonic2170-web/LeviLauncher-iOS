@@ -2,14 +2,19 @@ import Foundation
 import UIKit
 import Security
 
+// Import csops symbol
+extern "C" int csops(pid_t pid, unsigned int ops, void *useraddr, size_t usersize);
+#define CS_DEBUGGED 0x10000000
+
 /// JIT Helper and Pairing Manager using SideInstaller / StikDebug integration
 class JITHelper {
     static let shared = JITHelper()
 
-    /// Checks status for JIT debugging
+    /// Checks status for JIT debugging via csops(CS_DEBUGGED)
     var isJITActive: Bool {
-        // Fallback JIT status check via ptraced status or test memory allocation
-        return false
+        var flags: UInt32 = 0
+        let result = csops(getpid(), 0, &flags, UInt(MemoryLayout<UInt32>.size))
+        return result == 0 && (flags & UInt32(CS_DEBUGGED)) != 0
     }
 
     /// Opens StikDebug deep link to enable JIT

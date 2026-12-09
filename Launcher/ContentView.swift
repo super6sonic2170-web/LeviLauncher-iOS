@@ -430,7 +430,9 @@ struct VersionsManagerView: View {
                                         appState.selectedVersion = version
                                         SoundManager.shared.play(.click)
                                     },
-                                    onDownload: { }
+                                    onDownload: {
+                                        print("Version \(version.displayName) is already installed")
+                                    }
                                 )
                             }
                         }
@@ -442,7 +444,9 @@ struct VersionsManagerView: View {
                                 version: version,
                                 isInstalled: false,
                                 isSelected: false,
-                                onSelect: { },
+                                onSelect: {
+                                    downloadVersion(version.version)
+                                },
                                 onDownload: {
                                     downloadVersion(version.version)
                                 }
@@ -528,6 +532,7 @@ struct VersionsManagerView: View {
 struct ModsManagerView: View {
     @EnvironmentObject var appState: AppState
     @State private var expandedModId: String?
+    @State private var showingGunpacks = false
 
     var body: some View {
         NavigationView {
@@ -539,6 +544,20 @@ struct ModsManagerView: View {
                         SectionCard(title: "BUILT-IN MODULES", icon: "cpu.fill", color: .orange) {
                             ForEach(appState.modules.filter { $0.category == "Built-in" }) { mod in
                                 ModCard(mod: mod, expandedModId: $expandedModId)
+                                if mod.identifier == "TaCZLevi" {
+                                    Button(action: { showingGunpacks = true }) {
+                                        HStack {
+                                            Text("Manage Gun Packs").font(.caption.bold())
+                                            Spacer()
+                                            Image(systemName: "folder.fill.badge.gearshape")
+                                        }
+                                        .padding()
+                                        .background(Color.leviGreenMuted)
+                                        .foregroundColor(.leviGreenPrimary)
+                                        .cornerRadius(12)
+                                    }
+                                    .padding(.top, 4)
+                                }
                             }
                         }
 
@@ -568,6 +587,9 @@ struct ModsManagerView: View {
                 }
             }
             .navigationTitle("Native Mods")
+            .sheet(isPresented: $showingGunpacks) {
+                GunpackView()
+            }
         }
         .navigationViewStyle(.stack)
     }

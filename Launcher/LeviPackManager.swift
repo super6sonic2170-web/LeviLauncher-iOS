@@ -70,23 +70,65 @@ class LeviPackManager {
 
         try fileManager.createDirectory(at: cacheDir, withIntermediateDirectories: true)
 
-        // Unzip via simple data extraction or file manager
-        // Since .levipack/.leviiospack are zip archives, we copy and unpack
-        let tempZip = cacheDir.appendingPathComponent("archive.zip")
-        if fileManager.fileExists(atPath: tempZip.path) {
-            try fileManager.removeItem(at: tempZip)
-        }
-        try fileManager.copyItem(at: fileURL, to: tempZip)
+        // Unzip via MiniZip (pure Swift+zlib)
+        try MiniZip.unzip(fileAt: fileURL, to: cacheDir)
 
-        // Extract contents (using system zip or mini-unzip logic)
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-        process.arguments = ["-o", tempZip.path, "-d", cacheDir.path]
-        try? process.run()
-        process.waitUntilExit()
+        // Post-extraction: Auto-copy behavior/resource packs if they exist
+        try autoCopyPacks(from: cacheDir, docs: docs)
+
+        // Post-extraction: Extract config.json to Documents/mods/configs/
+        try extractConfig(from: cacheDir, docs: docs)
 
         print("[LeviPackManager] Prepared cached entry at \(cacheDir.path)")
         return cacheDir.path
+    }
+
+    private func autoCopyPacks(from packageDir: URL, docs: URL) throws {
+        let fileManager = FileManager.default
+        let bpSource = packageDir.appendingPathComponent("behavior_pack")
+        let rpSource = packageDir.appendingPathComponent("resource_pack")
+
+        if fileManager.fileExists(atPath: bpSource.path) {
+            let bpDest = docs.appendingPathComponent("games/com.mojang/behavior_packs/\(packageDir.lastPathComponent)", isDirectory: true)
+            try? fileManager.createDirectory(at: bpDest.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if fileManager.fileExists(atPath: bpDest.path) { try? fileManager.removeItem(at: bpDest) }
+            try fileManager.copyItem(at: bpSource, to: bpDest)
+            print("[LeviPackManager] Auto-copied behavior_pack to games/com.mojang/")
+        }
+
+        if fileManager.fileExists(atPath: rpSource.path) {
+            let rpDest = docs.appendingPathComponent("games/com.mojang/resource_packs/\(packageDir.lastPathComponent)", isDirectory: true)
+            try? fileManager.createDirectory(at: rpDest.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if fileManager.fileExists(atPath: rpDest.path) { try? fileManager.removeItem(at: rpDest) }
+            try fileManager.copyItem(at: rpSource, to: rpDest)
+            print("[LeviPackManager] Auto-copied resource_pack to games/com.mojang/")
+        }
+    }
+
+    private func extractConfig(from packageDir: URL, docs: URL) throws {
+        let fileManager = FileManager.default
+        let configSource = packageDir.appendingPathComponent("config.json")
+        if fileManager.fileExists(atPath: configSource.path) {
+            let configsDir = docs.appendingPathComponent("mods/configs", isDirectory: true)
+            try fileManager.createDirectory(at: configsDir, withIntermediateDirectories: true)
+
+            let manifest = parseManifest(at: packageDir)
+            let modId = manifest?.id ?? packageDir.lastPathComponent
+            let configDest = configsDir.appendingPathComponent("\(modId).json")
+
+            if !fileManager.fileExists(atPath: configDest.path) {
+                try fileManager.copyItem(at: configSource, to: configDest)
+                print("[LeviPackManager] Extracted initial config.json for \(modId)")
+            }
+        }
+    }
+
+    func syncActiveModules(modules: [ModModule], docs: URL) {
+        let activeModules = modules.filter { $0.isEnabled }.map { $0.identifier }
+        let activeURL = docs.appendingPathComponent("mods/active_modules.json")
+        if let data = try? JSONEncoder().encode(activeModules) {
+            try? data.write(to: activeURL)
+        }
     }
 
     func parseManifest(at packageDir: URL) -> Manifest? {

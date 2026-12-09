@@ -202,6 +202,13 @@ final class AppState: ObservableObject {
         loadOptionsFromFile()
         checkOnboardingStatus()
         isInitializing = false
+
+        // Wire up notifications
+        NotificationManager.shared.requestAuthorization()
+        if let p12 = p12Info {
+            NotificationManager.shared.scheduleCertificateExpiryWarning(expiryDate: p12.expiryDate)
+        }
+        NotificationManager.shared.scheduleJITReminder()
     }
 
     // MARK: - Options Persistence (options.txt)
@@ -289,6 +296,10 @@ final class AppState: ObservableObject {
         saveOptionsToFile()
         saveToUserDefaults()
         saveToMinecraftOptionsTxt()
+
+        if let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+            LeviPackManager.shared.syncActiveModules(modules: modules, docs: docs)
+        }
     }
 
     func saveOptionsToFile() {

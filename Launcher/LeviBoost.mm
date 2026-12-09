@@ -30,6 +30,11 @@
 
 - (void)startMemoryGuard {
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_BACKGROUND, 0), ^{
+        // CADisplayLink setup for frame pacing
+        CADisplayLink *displayLink = [CADisplayLink displayLinkWithTarget:self selector:@selector(onFrame:)];
+        [displayLink addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSDefaultRunLoopMode];
+        displayLink.preferredFrameRateRange = CAFrameRateRangeMake(60, 120, 120);
+
         while (true) {
             struct mach_task_basic_info info;
             mach_msg_type_number_t size = MACH_TASK_BASIC_INFO_COUNT;
@@ -46,6 +51,9 @@
     });
 }
 
+- (void)onFrame:(CADisplayLink *)link {
+    // Sync frame pacing logic if needed
+}
 @end
 
 __attribute__((constructor)) void leviboost_constructor() {
