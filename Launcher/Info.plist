@@ -47,6 +47,16 @@
     <array>
         <dict>
             <key>CFBundleTypeName</key>
+            <string>TaCZ LeviPack</string>
+            <key>LSHandlerRank</key>
+            <string>Owner</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>com.litelev.levipack</string>
+            </array>
+        </dict>
+        <dict>
+            <key>CFBundleTypeName</key>
             <string>iOS App Archive</string>
             <key>LSHandlerRank</key>
             <string>Alternate</string>
@@ -254,6 +264,23 @@
                 <key>public.filename-extension</key>
                 <array>
                     <string>ipa</string>
+                </array>
+            </dict>
+        </dict>
+        <dict>
+            <key>UTTypeConformsTo</key>
+            <array>
+                <string>com.pkware.zip-archive</string>
+            </array>
+            <key>UTTypeDescription</key>
+            <string>TaCZ LeviPack Native Mod Package</string>
+            <key>UTTypeIdentifier</key>
+            <string>com.litelev.levipack</string>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array>
+                    <string>levipack</string>
                 </array>
             </dict>
         </dict>

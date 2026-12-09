@@ -45,11 +45,11 @@ selection: Binding(
                                 .padding(.horizontal, 4)
 
                             VStack(spacing: 1) {
-                                ToggleItem(title: "60/120Hz Refresh Rate", isOn: .constant(true))
+                                ToggleItem(title: "60/120Hz Refresh Rate", isOn: $appState.is120HzEnabled)
                                 Divider().background(Color.leviBackgroundTertiary)
-                                ToggleItem(title: "Memory Pressure Relief", isOn: .constant(true))
+                                ToggleItem(title: "Memory Pressure Relief", isOn: $appState.isMemoryPressureReliefEnabled)
                                 Divider().background(Color.leviBackgroundTertiary)
-                                ToggleItem(title: "MTL_HUD_ENABLED", isOn: .constant(false))
+                                ToggleItem(title: "MTL_HUD_ENABLED", isOn: $appState.isMetalHUDEnabled)
                             }
                             .background(Color.leviBackgroundElevated)
                             .cornerRadius(12)

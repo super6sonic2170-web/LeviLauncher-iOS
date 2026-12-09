@@ -34,6 +34,39 @@ enum RenderingEngine: String, CaseIterable, Identifiable {
     }
 }
 
+// TaCZLevi Integration Options
+enum TaCZLeviFeature: String, CaseIterable, Identifiable {
+    case levipack = "levipack"
+    case mcaddon = "mcaddon"
+    case gunpacks = "gunpacks"
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .levipack: return "Native .levipack Module"
+        case .mcaddon: return "Behavior + Resource Pack (.mcaddon)"
+        case .gunpacks: return "Java Gun Packs (gunpacks/)"
+        }
+    }
+
+    var description: String {
+        switch self {
+        case .levipack: return "TaCZLevi native mod package - loads directly without conversion"
+        case .mcaddon: return "TaCZ behavior pack + resource pack bundle"
+        case .gunpacks: return "Drop Java gun packs (.zip/folder) into mods/tacz/gunpacks/"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .levipack: return "cube.transparent.fill"
+        case .mcaddon: return "doc.badge.plus"
+        case .gunpacks: return "folder.fill.badge.gearshape"
+        }
+    }
+}
+
 @MainActor
 final class AppState: ObservableObject {
     // Selected tab index (0=Home, 1=Versions, 2=Mods, 3=Worlds, 4=Settings)
@@ -130,6 +163,29 @@ final class AppState: ObservableObject {
         }
     }
 
+    // Optimization Suite Toggles (synced with LeviBoost dylib)
+    @Published var is120HzEnabled: Bool = true {
+        didSet {
+            if !isInitializing {
+                saveOptions()
+            }
+        }
+    }
+    @Published var isMemoryPressureReliefEnabled: Bool = true {
+        didSet {
+            if !isInitializing {
+                saveOptions()
+            }
+        }
+    }
+    @Published var isMetalHUDEnabled: Bool = false {
+        didSet {
+            if !isInitializing {
+                saveOptions()
+            }
+        }
+    }
+
     private let optionsFileName = "options.txt"
 
     private var optionsFileURL: URL {
@@ -214,6 +270,17 @@ final class AppState: ObservableObject {
             renderingEngine = engine
         }
 
+        // Restore optimization toggles
+        if let str = loaded["game.120hz_enabled"] {
+            is120HzEnabled = (str == "true")
+        }
+        if let str = loaded["game.memory_pressure_relief_enabled"] {
+            isMemoryPressureReliefEnabled = (str == "true")
+        }
+        if let str = loaded["game.metal_hud_enabled"] {
+            isMetalHUDEnabled = (str == "true")
+        }
+
         // Sync all modules to UserDefaults
         syncAllModulesToUserDefaults()
     }
@@ -235,6 +302,9 @@ final class AppState: ObservableObject {
         lines.append("game.sound_enabled:\(soundEnabled ? "true" : "false")")
         lines.append("game.onboarding_completed:\(hasCompletedOnboarding ? "true" : "false")")
         lines.append("game.rendering_engine:\(renderingEngine.rawValue)")
+        lines.append("game.120hz_enabled:\(is120HzEnabled ? "true" : "false")")
+        lines.append("game.memory_pressure_relief_enabled:\(isMemoryPressureReliefEnabled ? "true" : "false")")
+        lines.append("game.metal_hud_enabled:\(isMetalHUDEnabled ? "true" : "false")")
         lines.append("appleId.username:\(appleIdUsername)")
 
         // Save all mod states and configs
@@ -260,6 +330,9 @@ final class AppState: ObservableObject {
         defaults.set(hasCompletedOnboarding, forKey: "game.onboarding_completed")
         defaults.set(appleIdUsername, forKey: "appleId.username")
         defaults.set(renderingEngine.rawValue, forKey: "game.rendering_engine")
+        defaults.set(is120HzEnabled, forKey: "game.120hz_enabled")
+        defaults.set(isMemoryPressureReliefEnabled, forKey: "game.memory_pressure_relief_enabled")
+        defaults.set(isMetalHUDEnabled, forKey: "game.metal_hud_enabled")
         if let selected = selectedVersion {
             defaults.set(selected.version, forKey: "selectedVersion")
         }
@@ -329,6 +402,10 @@ final class AppState: ObservableObject {
 
     private func loadBuiltInVersions() {
         versions = [
+            // Latest versions (Minecraft 1.26.66.1+ for TaCZLevi compatibility)
+            MinecraftVersion(version: "1.26.66.1", displayName: "Minecraft 1.26.66.1", releaseDate: "Dec 2026", isDownloaded: false, installPath: nil),
+            MinecraftVersion(version: "1.26.62", displayName: "Minecraft 1.26.62", releaseDate: "Nov 2026", isDownloaded: false, installPath: nil),
+            MinecraftVersion(version: "1.26.60", displayName: "Minecraft 1.26.60", releaseDate: "Nov 2026", isDownloaded: false, installPath: nil),
             MinecraftVersion(version: "1.26.52", displayName: "Minecraft 1.26.52", releaseDate: "Aug 2026", isDownloaded: false, installPath: nil),
             MinecraftVersion(version: "1.26.40", displayName: "Minecraft 1.26.40", releaseDate: "Jul 2026", isDownloaded: false, installPath: nil),
             MinecraftVersion(version: "1.26.20", displayName: "Minecraft 1.26.20", releaseDate: "Jun 2026", isDownloaded: false, installPath: nil),
@@ -355,7 +432,7 @@ final class AppState: ObservableObject {
     }
 
     private func loadBuiltInModules() {
-        // Built-in dylibs - renamed TaCZBridge description
+        // Built-in dylibs - TaCZLevi native integration (replaces TaCZBridge)
         let builtInDylibs: [ModModule] = [
             ModModule(identifier: "LeviModMenu",
                      name: "LeviModMenu",
@@ -373,11 +450,11 @@ final class AppState: ObservableObject {
                      isEnabled: true,
                      loadOrder: 1,
                      filePath: ""),
-            ModModule(identifier: "TaCZBridge",
-                     name: "Timeless and Classics Zero (TaCZ)",
-                     version: "1.0.0",
-                     author: "LeviLauncher Team",
-                     description: "High-detail 3D firearms, attachments, reload animations & ballistic mechanics for Bedrock",
+            ModModule(identifier: "TaCZLevi",
+                     name: "Timeless and Classics Zero (TaCZ) - Native iOS",
+                     version: "1.2.0-beta.1",
+                     author: "MCModderAnchor / LiteLDev",
+                     description: "Native C++ port of TaCZ 1.2.0 for Minecraft 1.26.66.1. Loads Java gun packs directly (no conversion). Features: 3D firearms, attachments, ballistics, refit screen, gun workbench, ammo boxes, PBR rendering. Requires .levipack + .mcaddon installation.",
                      isEnabled: false,
                      loadOrder: 2,
                      filePath: ""),
@@ -592,7 +669,7 @@ final class AppState: ObservableObject {
 
     // MARK: - Content Importing
 
-    /// Import .mcworld, .mcpack, .mcaddon, or .dylib files into Documents/
+    /// Import .mcworld, .mcpack, .mcaddon, .levipack, or .dylib files into Documents/
     func importContent(from urls: [URL]) {
         guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
             statusMessage = "Failed to access Documents directory"
@@ -621,6 +698,9 @@ final class AppState: ObservableObject {
                     importedCount += 1
                 case "mcaddon":
                     try importAddon(url: url, docs: docs)
+                    importedCount += 1
+                case "levipack":
+                    try importLeviPack(url: url, docs: docs)
                     importedCount += 1
                 case "dylib":
                     try importDylib(url: url, docs: docs)
@@ -763,6 +843,24 @@ final class AppState: ObservableObject {
             try FileManager.default.removeItem(at: destURL)
         }
         try FileManager.default.copyItem(at: url, to: destURL)
+    }
+
+    /// Import TaCZLevi native .levipack mod package
+    private func importLeviPack(url: URL, docs: URL) throws {
+        // .levipack is a native mod package - copy to Mods/ directory
+        let modsDir = docs.appendingPathComponent("Mods", isDirectory: true)
+        try FileManager.default.createDirectory(at: modsDir, withIntermediateDirectories: true)
+
+        let destURL = modsDir.appendingPathComponent(url.lastPathComponent)
+        if FileManager.default.fileExists(atPath: destURL.path) {
+            try FileManager.default.removeItem(at: destURL)
+        }
+        try FileManager.default.copyItem(at: url, to: destURL)
+
+        // Also create gunpacks directory structure for TaCZLevi
+        let taczModDir = modsDir.appendingPathComponent("tacz", isDirectory: true)
+        let gunpacksDir = taczModDir.appendingPathComponent("gunpacks", isDirectory: true)
+        try FileManager.default.createDirectory(at: gunpacksDir, withIntermediateDirectories: true)
     }
 
     /// Import a Minecraft app folder or com.mojang data folder
