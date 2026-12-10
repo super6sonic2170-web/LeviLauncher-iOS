@@ -15,7 +15,7 @@ class JITHelper {
     /// Checks status for JIT debugging via csops(CS_DEBUGGED)
     var isJITActive: Bool {
         var flags: UInt32 = 0
-        let result = csops(getpid(), 0, &flags, UInt(MemoryLayout<UInt32>.size))
+        let result = csops(getpid(), 0, &flags, MemoryLayout<UInt32>.size)
         return result == 0 && (flags & UInt32(CS_DEBUGGED)) != 0
     }
 
