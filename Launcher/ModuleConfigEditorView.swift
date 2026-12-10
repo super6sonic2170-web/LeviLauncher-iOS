@@ -36,12 +36,14 @@ struct ModuleConfigEditorView: View {
                         Button("Save JSON") {
                             saveRawJSON()
                         }
-                        .buttonStyle(LeviPrimaryButtonStyle())
+                        .buttonStyle(.borderedProminent)
+                        .tint(.leviGreenPrimary)
 
                         Button("Reset to Default") {
                             loadConfig()
                         }
-                        .buttonStyle(LeviSecondaryButtonStyle())
+                        .buttonStyle(.bordered)
+                        .tint(.white)
 
                         Spacer()
 
