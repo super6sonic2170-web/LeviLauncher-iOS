@@ -2,6 +2,7 @@
 #import <UIKit/UIKit.h>
 #import <Metal/Metal.h>
 #import <mach/mach.h>
+#include <malloc/malloc.h>
 
 @interface LeviBoostEngine : NSObject
 +sharedInstance;
