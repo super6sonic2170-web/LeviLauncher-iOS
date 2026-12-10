@@ -3,8 +3,10 @@ import UIKit
 import Security
 
 // Import csops symbol
-extern "C" int csops(pid_t pid, unsigned int ops, void *useraddr, size_t usersize);
-#define CS_DEBUGGED 0x10000000
+@_silgen_name("csops")
+private func csops(_ pid: pid_t, _ ops: UInt32, _ useraddr: UnsafeMutableRawPointer?, _ usersize: Int) -> Int32
+
+private let CS_DEBUGGED: UInt32 = 0x10000000
 
 /// JIT Helper and Pairing Manager using SideInstaller / StikDebug integration
 class JITHelper {
