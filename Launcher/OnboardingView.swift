@@ -399,14 +399,16 @@ struct Step4View: View {
                 }
             }
         }
-        .documentPicker(isPresented: $showingP12Importer, picker: .p12Picker(
-            onCompletion: { url in
-                if let data = try? Data(contentsOf: url) {
+.sheet(isPresented: $showingP12Importer) {
+            DocumentPickerView(
+                types: [.item, .data],
+                allowsMultipleSelection: false
+            ) { urls in
+                if let url = urls.first, let data = try? Data(contentsOf: url) {
                     appState.p12Data = data
                     appState.p12Info = P12CertificateInfo(commonName: url.lastPathComponent, teamId: "Unknown", expirationDate: Date().addingTimeInterval(31536000), importedAt: Date())
                 }
             }
-        ))
+        }
     }
 }
-
