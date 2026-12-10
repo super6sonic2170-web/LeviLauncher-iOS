@@ -206,7 +206,7 @@ final class AppState: ObservableObject {
         // Wire up notifications
         NotificationManager.shared.requestAuthorization()
         if let p12 = p12Info {
-            NotificationManager.shared.scheduleCertificateExpiryWarning(expiryDate: p12.expiryDate)
+            NotificationManager.shared.scheduleCertificateExpiryWarning(expiryDate: p12.expirationDate)
         }
         NotificationManager.shared.scheduleJITReminder()
     }
