@@ -1,8 +1,16 @@
 #include <stdint.h>
 #include <stddef.h>
+
+typedef int32_t jint;
 typedef struct _JavaVM JavaVM;
 typedef const struct JNINativeInterface_* JNIEnv;
+
 #define JNI_VERSION_1_6 0x00010006
+#define JNI_OK          0
+#define JNI_ERR         (-1)
+#define JNI_EXPORT      __attribute__((visibility("default")))
+#define JNIEXPORT       __attribute__((visibility("default")))
+#define JNICALL
 #include <dlfcn.h>
 #include <stdio.h>
 #include <objc/runtime.h>
