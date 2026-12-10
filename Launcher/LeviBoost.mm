@@ -20,7 +20,7 @@
     return sharedInstance;
 }
 
-- instancetype)init {
+- (instancetype)init {
     self = [super init];
     if (self) {
         [self startMemoryGuard];
