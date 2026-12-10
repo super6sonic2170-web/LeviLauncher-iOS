@@ -48,7 +48,7 @@ struct CurseForgeView: View {
                     }
                     .padding(12)
                 }
-                .background(Color.leviBackgroundSecondary)
+                .background(Color(hex: "1E1E1E"))
 
                 // WebView Browser
                 webView
