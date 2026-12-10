@@ -18,9 +18,9 @@ jobs:
 
         # 1. LeviModMenu.dylib (Main mod menu with UI)
         clang++ \
-          -target arm64-apple-ios15.0 \
+          -target arm64-apple-ios16.0 \
           -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
-          -miphoneos-version-min=15.0 \
+          -miphoneos-version-min=16.0 \
           -dynamiclib -std=c++17 -fobjc-arc \
           -IDylib -IDylib/SDK \
           -o build/Payload/LeviLauncher.app/Frameworks/LeviModMenu.dylib \
@@ -29,9 +29,9 @@ jobs:
           -install_name @executable_path/Frameworks/LeviModMenu.dylib
 
         # 2. LeviLaminaShim.dylib (Lamina compatibility shim)
-        clang++ -target arm64-apple-ios15.0 \
+        clang++ -target arm64-apple-ios16.0 \
         -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
-        -miphoneos-version-min=15.0 \
+        -miphoneos-version-min=16.0 \
         -dynamiclib -std=c++17 -fobjc-arc \
         -IDylib -IDylib/LeviLaminaShim/include \
         -install_name @executable_path/Frameworks/LeviLaminaShim.dylib \
@@ -40,9 +40,9 @@ jobs:
         -o build/Payload/LeviLauncher.app/Frameworks/LeviLaminaShim.dylib
 
         # 3. TaCZLevi.dylib (Native iOS port of TaCZ 1.2.0 - replaces TaCZBridge)
-        clang++ -target arm64-apple-ios15.0 \
+        clang++ -target arm64-apple-ios16.0 \
         -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
-        -miphoneos-version-min=15.0 \
+        -miphoneos-version-min=16.0 \
         -dynamiclib -std=c++17 -fobjc-arc \
         -IDylib -IDylib/LeviLaminaShim/include \
         -install_name @executable_path/Frameworks/TaCZLevi.dylib \
@@ -51,9 +51,9 @@ jobs:
         -o build/Payload/LeviLauncher.app/Frameworks/TaCZLevi.dylib
 
         # 4. LeviBoost.dylib (Performance engine with CADisplayLink, Jetsam guard, RenderDragon flags)
-        clang++ -target arm64-apple-ios15.0 \
+        clang++ -target arm64-apple-ios16.0 \
         -isysroot $(xcrun --sdk iphoneos --show-sdk-path) \
-        -miphoneos-version-min=15.0 \
+        -miphoneos-version-min=16.0 \
         -dynamiclib -std=c++17 -fobjc-arc \
         -install_name @executable_path/Frameworks/LeviBoost.dylib \
         -framework Foundation -framework UIKit -framework Metal -framework QuartzCore \
@@ -67,7 +67,7 @@ jobs:
     - name: Compile Launcher
       run: |
         xcrun --sdk iphoneos swiftc \
-          -target arm64-apple-ios15.0 \
+          -target arm64-apple-ios16.0 \
           -sdk $(xcrun --sdk iphoneos --show-sdk-path) \
           -o build/Payload/LeviLauncher.app/LeviLauncher \
           $(find Launcher -name "*.swift") \
