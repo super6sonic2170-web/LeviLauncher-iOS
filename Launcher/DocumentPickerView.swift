@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Document picker view supporting folder selection and universal file types (.ipa, .leviiospack, .levipack, .zip, .json, .dylib, .p12, .mobiledevicepairing)
 struct DocumentPickerView: UIViewControllerRepresentable {
