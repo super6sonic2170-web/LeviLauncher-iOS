@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct GunpackItem: Identifiable, Codable {
     var id: String { name }
@@ -90,9 +91,14 @@ struct GunpackView: View {
                 }
             }
             .onAppear(perform: loadGunpacks)
-            .documentPicker(isPresented: $showingImportPicker, picker: .contentPicker(allowsMultiple: true) { urls in
-                importPacks(urls: urls)
-            })
+.sheet(isPresented: $showingImportPicker) {
+    DocumentPickerView(
+        types: [.item, .data, .zip, .folder],
+        allowsMultipleSelection: true
+    ) { urls in
+        importPacks(urls: urls)
+    }
+}
         }
         .navigationViewStyle(.stack)
     }
