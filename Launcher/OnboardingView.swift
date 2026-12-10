@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct OnboardingView: View {
     @EnvironmentObject var appState: AppState
@@ -319,12 +320,17 @@ struct Step3View: View {
             }
             .leviSecondaryButton()
         }
-        .documentPicker(isPresented: $showingFolderPicker, picker: .folderPicker(
-            onCompletion: { url in
-                appState.importMinecraftFolder(from: url)
-                isComplete = true
+.sheet(isPresented: $showingFolderPicker) {
+            DocumentPickerView(
+                types: [.folder],
+                allowsMultipleSelection: false
+            ) { urls in
+                if let url = urls.first {
+                    appState.importMinecraftFolder(from: url)
+                    isComplete = true
+                }
             }
-        ))
+        }
     }
 }
 
