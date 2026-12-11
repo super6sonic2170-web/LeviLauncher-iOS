@@ -972,7 +972,7 @@ struct ImportPackageView: View {
                         .foregroundColor(.leviGreenPrimary)
                 }
             }
-.sheet(isPresented: $showingFolderPicker) {
+            .sheet(isPresented: $showingFolderPicker) {
                 DocumentPickerView(
                     allowedContentTypes: [.folder],
                     allowsMultipleSelection: false
@@ -1181,7 +1181,7 @@ struct ExternalModLoaderView: View {
             }
 .sheet(isPresented: $showingFolderPicker) {
                 DocumentPickerView(
-                    allowedContentTypes: [.folder],
+                    types: [.folder],
                     allowsMultipleSelection: false
                 ) { urls in
                     if let url = urls.first {
@@ -1193,7 +1193,7 @@ struct ExternalModLoaderView: View {
             }
             .sheet(isPresented: $showingFilePicker) {
                 DocumentPickerView(
-                    allowedContentTypes: [.item, .data, .zip, .json],
+                    types: [.item, .data, .zip, .json],
                     allowsMultipleSelection: false
                 ) { urls in
                     if let url = urls.first {
