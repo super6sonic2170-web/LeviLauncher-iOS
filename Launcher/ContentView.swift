@@ -972,20 +972,30 @@ struct ImportPackageView: View {
                         .foregroundColor(.leviGreenPrimary)
                 }
             }
-            .documentPicker(isPresented: $showingFolderPicker, picker: .folderPicker(
-                onCompletion: { url in
-                    appState.importContent(from: [url])
-                    statusMessage = "Successfully imported!"
-                    SoundManager.shared.play(.success)
+.sheet(isPresented: $showingFolderPicker) {
+                DocumentPickerView(
+                    allowedContentTypes: [.folder],
+                    allowsMultipleSelection: false
+                ) { urls in
+                    if let url = urls.first {
+                        appState.importContent(from: [url])
+                        statusMessage = "Successfully imported!"
+                        SoundManager.shared.play(.success)
+                    }
                 }
-            ))
-            .documentPicker(isPresented: $showingFilePicker, picker: .contentPicker(allowsMultiple: false) { urls in
-                if let url = urls.first {
-                    appState.importContent(from: [url])
-                    statusMessage = "Successfully imported!"
-                    SoundManager.shared.play(.success)
+            }
+            .sheet(isPresented: $showingFilePicker) {
+                DocumentPickerView(
+                    allowedContentTypes: [.item, .data, .zip, .json],
+                    allowsMultipleSelection: false
+                ) { urls in
+                    if let url = urls.first {
+                        appState.importContent(from: [url])
+                        statusMessage = "Successfully imported!"
+                        SoundManager.shared.play(.success)
+                    }
                 }
-            })
+            }
         }
         .navigationViewStyle(.stack)
     }
@@ -1169,20 +1179,30 @@ struct ExternalModLoaderView: View {
                         .foregroundColor(.leviGreenPrimary)
                 }
             }
-            .documentPicker(isPresented: $showingFolderPicker, picker: .folderPicker(
-                onCompletion: { url in
-                    appState.importContent(from: [url])
-                    statusMessage = "Successfully imported .dylib module(s)!"
-                    SoundManager.shared.play(.success)
+.sheet(isPresented: $showingFolderPicker) {
+                DocumentPickerView(
+                    allowedContentTypes: [.folder],
+                    allowsMultipleSelection: false
+                ) { urls in
+                    if let url = urls.first {
+                        appState.importContent(from: [url])
+                        statusMessage = "Successfully imported .dylib module(s)!"
+                        SoundManager.shared.play(.success)
+                    }
                 }
-            ))
-            .documentPicker(isPresented: $showingFilePicker, picker: .contentPicker(allowsMultiple: false) { urls in
-                if let url = urls.first {
-                    appState.importContent(from: [url])
-                    statusMessage = "Successfully imported .dylib module(s)!"
-                    SoundManager.shared.play(.success)
+            }
+            .sheet(isPresented: $showingFilePicker) {
+                DocumentPickerView(
+                    allowedContentTypes: [.item, .data, .zip, .json],
+                    allowsMultipleSelection: false
+                ) { urls in
+                    if let url = urls.first {
+                        appState.importContent(from: [url])
+                        statusMessage = "Successfully imported .dylib module(s)!"
+                        SoundManager.shared.play(.success)
+                    }
                 }
-            })
+            }
         }
         .navigationViewStyle(.stack)
     }
