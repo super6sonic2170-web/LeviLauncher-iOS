@@ -35,7 +35,6 @@ class LeviPackManager {
         case string(String)
 
         init(from decoder: Decoder) throws {
-            let container = try decoder.container(keyedBy: CodingKeys.self)
             // fallback decoding
             let single = try decoder.singleValueContainer()
             if let b = try? single.decode(Bool.self) { self = .bool(b); return }
@@ -62,7 +61,7 @@ class LeviPackManager {
 
         let fileManager = FileManager.default
         let docs = fileManager.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let cacheDir = docs.appendingPathComponent("ModCache/\(fileURL.lastPathComponent.deletingPathExtension)", isDirectory: true)
+        let cacheDir = docs.appendingPathComponent("ModCache/\(fileURL.deletingPathExtension().lastPathComponent)", isDirectory: true)
 
         if fileManager.fileExists(atPath: cacheDir.path) {
             return cacheDir.path
