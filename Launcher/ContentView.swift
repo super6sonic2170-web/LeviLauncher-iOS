@@ -825,11 +825,16 @@ struct ContentManagerView: View {
                 .hideListBackground()
             }
             .navigationTitle("Worlds & Packs")
-            .documentPicker(isPresented: $showingFolderPicker, picker: .folderPicker(
-                onCompletion: { url in
-                    appState.importContent(from: [url])
+.sheet(isPresented: $showingFolderPicker) {
+                DocumentPickerView(
+                    types: [.folder],
+                    allowsMultipleSelection: false
+                ) { urls in
+                    if let url = urls.first {
+                        appState.importContent(from: [url])
+                    }
                 }
-            ))
+            }
         }
         .navigationViewStyle(.stack)
     }
